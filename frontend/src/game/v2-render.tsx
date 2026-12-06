@@ -38,51 +38,16 @@ const backgroundCache = new Map<number, SkPicture>();
 function backgroundFor(worldIndex: number) {
   let picture = backgroundCache.get(worldIndex);
   if (!picture) {
-    const palette = ["#FF895C", "#7DD8E6", "#55D2B1", "#EBC16F"][worldIndex];
-    picture = createPicture((canvas) => drawBackground(canvas, worldIndex, palette), { width: W, height: H });
+    picture = createPicture((canvas) => drawBackground(canvas, worldIndex), { width: W, height: H });
     backgroundCache.set(worldIndex, picture);
   }
   return picture;
 }
 
-function drawBackground(canvas: SkCanvas, worldIndex: number, world: string) {
-import type { SkCanvas, SkPicture } from "@shopify/react-native-skia";
-import React, { useEffect, useState } from "react";
-import { View, type LayoutChangeEvent } from "react-native";
-import { V2Game } from "./v2-game";
-
-const W = 1280;
-const H = 720;
-const cache = new Map<string, ReturnType<typeof Skia.Color>>();
-function paint(color: string, alpha = 1) {
-  const p = Skia.Paint();
-  p.setAntiAlias(true);
-  let c = cache.get(color);
-  if (!c) { c = Skia.Color(color); cache.set(color, c); }
-  p.setColor(c);
-  p.setAlphaf(alpha);
-  return p;
-}
-function poly(points: number[], color: string, alpha = 1) {
-  const path = Skia.Path.Make();
-  path.moveTo(points[0], points[1]);
-  for (let i = 2; i < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
-  path.close();
-  return { path, paint: paint(color, alpha) };
-}
-function rrect(canvas: SkCanvas, x: number, y: number, w: number, h: number, radius: number, color: string) {
-  canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, w, h), radius, radius), paint(color));
-}
-function line(canvas: SkCanvas, x1: number, y1: number, x2: number, y2: number, color: string, width: number, alpha = 1) {
-  const path = Skia.Path.Make(); path.moveTo(x1, y1); path.lineTo(x2, y2);
-  const p = paint(color, alpha); p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(width); p.setStrokeCap(StrokeCap.Round);
-  canvas.drawPath(path, p);
-}
-
-function drawScene(canvas: SkCanvas, game: V2Game, time: number) {
+function drawBackground(canvas: SkCanvas, worldIndex: number) {
   const world = ["#FF895C", "#7DD8E6", "#55D2B1", "#EBC16F"][worldIndex];
   const sky = ["#301E35", "#142B47", "#123B49", "#37213C"][worldIndex];
-  const land = ["#773A3B", "#3A667C", "#236A68", "#70474F"][game.worldIndex];
+  const land = ["#773A3B", "#3A667C", "#236A68", "#70474F"][worldIndex];
   canvas.drawRect(Skia.XYWHRect(0, 0, W, H), paint(sky));
 
   // Atmospheric bands, stars, and a low sun give each kingdom a cinematic silhouette.
@@ -91,7 +56,7 @@ function drawScene(canvas: SkCanvas, game: V2Game, time: number) {
     const x = (i * 173 + 61) % W, y = 30 + ((i * 97) % 220);
     canvas.drawCircle(x, y, i % 5 === 0 ? 2.1 : 1.1, paint("#E7F3F4", 0.28 + (i % 4) * 0.12));
   }
-  const sx = 1000 + Math.sin(time * 0.12) * 12;
+  const sx = 1000;
   canvas.drawCircle(sx, 183, 118, paint(world, 0.07));
   canvas.drawCircle(sx, 183, 76, paint(world, 0.12));
   canvas.drawCircle(sx, 183, 42, paint("#F7D8A3", 0.88));
@@ -152,7 +117,6 @@ function drawScene(canvas: SkCanvas, game: V2Game, time: number) {
   drawHero(canvas, game.player.x, game.player.y, game.player.facing, game.hero.coat, game.hero.skin, game.hero.hair, world, game.aim);
   if (game.muzzleFlash > 0) { const mx = game.player.x + game.player.facing * 92; const my = game.player.y - 67 - Math.sin(game.aim) * 44; canvas.drawCircle(mx, my, 23 * (game.muzzleFlash / 0.08), paint(world, 0.4)); canvas.drawCircle(mx, my, 8, paint("#FFF0B9")); }
 }
-
 function drawHero(canvas: SkCanvas, x: number, y: number, facing: number, coat: string, skin: string, hair: string, accent: string, aim: number) {
   canvas.drawOval(Skia.XYWHRect(x - 45, y - 7, 90, 16), paint("#05090D", 0.65));
   const flip = facing;
