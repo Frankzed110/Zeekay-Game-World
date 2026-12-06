@@ -31,8 +31,7 @@ export default function ReforgedScreen() {
 
         <View style={s.hero}>
           <Text style={s.eyebrow}>THE SUNSHARD WAR BEGINS</Text>
-          <Text style={s.title}>A world{"
-"}worth fighting for.</Text>
+          <Text style={s.title}>A world{"\n"}worth fighting for.</Text>
           <Text style={s.copy}>Explore a fractured realm, build your crew, and choose how you fight. Your original campaign is safe in V1.</Text>
           <Pressable accessibilityRole="button" style={s.primary} onPress={() => router.push({ pathname: "/v2/game", params: { weapon: "longshot" } })}>
             <Text style={s.primaryText}>ENTER THE CAMPAIGN  →</Text>
@@ -105,7 +104,7 @@ export default function ReforgedScreen() {
                 <Text style={s.weaponMeta}>{weapon.role}  ·  {weapon.magazine} rounds  ·  {weapon.reload}s reload</Text>
               </View>
               <Text style={s.weaponDamage}>{weapon.damage}</Text>
-            </View>
+            </Pressable>
           ))}
         </View>
         <Text style={s.note}>MOVE: A / D or ← / →  ·  JUMP: Shift  ·  AIM: W / S or ↑ / ↓  ·  FIRE: hold Space  ·  RELOAD: R</Text>
