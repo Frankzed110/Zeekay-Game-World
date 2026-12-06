@@ -97,7 +97,7 @@ export default function ReforgedScreen() {
           <Text style={s.sectionHint}>Every weapon has a job. Every round counts.</Text>
         </View>
         <View style={s.weaponList}>
-          {V2_WEAPONS.map((weapon) => (
+          {Object.values(V2_WEAPONS).map((weapon) => (
             <Pressable accessibilityRole="button" accessibilityLabel={`Play with ${weapon.name}`} key={weapon.name} onPress={() => router.push({ pathname: "/v2/game", params: { weapon: weapon.id, hero: "kaia" } })} style={s.weapon}>
               <View style={{ flex: 1 }}>
                 <Text style={s.weaponName}>{weapon.name}</Text>
