@@ -33,9 +33,55 @@ function line(canvas: SkCanvas, x1: number, y1: number, x2: number, y2: number, 
   canvas.drawPath(path, p);
 }
 
+const backgroundCache = new Map<number, SkPicture>();
+
+function backgroundFor(worldIndex: number) {
+  let picture = backgroundCache.get(worldIndex);
+  if (!picture) {
+    const palette = ["#FF895C", "#7DD8E6", "#55D2B1", "#EBC16F"][worldIndex];
+    picture = createPicture((canvas) => drawBackground(canvas, worldIndex, palette), { width: W, height: H });
+    backgroundCache.set(worldIndex, picture);
+  }
+  return picture;
+}
+
+function drawBackground(canvas: SkCanvas, worldIndex: number, world: string) {
+import type { SkCanvas, SkPicture } from "@shopify/react-native-skia";
+import React, { useEffect, useState } from "react";
+import { View, type LayoutChangeEvent } from "react-native";
+import { V2Game } from "./v2-game";
+
+const W = 1280;
+const H = 720;
+const cache = new Map<string, ReturnType<typeof Skia.Color>>();
+function paint(color: string, alpha = 1) {
+  const p = Skia.Paint();
+  p.setAntiAlias(true);
+  let c = cache.get(color);
+  if (!c) { c = Skia.Color(color); cache.set(color, c); }
+  p.setColor(c);
+  p.setAlphaf(alpha);
+  return p;
+}
+function poly(points: number[], color: string, alpha = 1) {
+  const path = Skia.Path.Make();
+  path.moveTo(points[0], points[1]);
+  for (let i = 2; i < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
+  path.close();
+  return { path, paint: paint(color, alpha) };
+}
+function rrect(canvas: SkCanvas, x: number, y: number, w: number, h: number, radius: number, color: string) {
+  canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, w, h), radius, radius), paint(color));
+}
+function line(canvas: SkCanvas, x1: number, y1: number, x2: number, y2: number, color: string, width: number, alpha = 1) {
+  const path = Skia.Path.Make(); path.moveTo(x1, y1); path.lineTo(x2, y2);
+  const p = paint(color, alpha); p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(width); p.setStrokeCap(StrokeCap.Round);
+  canvas.drawPath(path, p);
+}
+
 function drawScene(canvas: SkCanvas, game: V2Game, time: number) {
-  const world = ["#FF895C", "#7DD8E6", "#55D2B1", "#EBC16F"][game.worldIndex];
-  const sky = ["#301E35", "#142B47", "#123B49", "#37213C"][game.worldIndex];
+  const world = ["#FF895C", "#7DD8E6", "#55D2B1", "#EBC16F"][worldIndex];
+  const sky = ["#301E35", "#142B47", "#123B49", "#37213C"][worldIndex];
   const land = ["#773A3B", "#3A667C", "#236A68", "#70474F"][game.worldIndex];
   canvas.drawRect(Skia.XYWHRect(0, 0, W, H), paint(sky));
 
@@ -87,6 +133,12 @@ function drawScene(canvas: SkCanvas, game: V2Game, time: number) {
     canvas.drawRect(Skia.XYWHRect(x - 32, 522, 72, 7), paint("#A98A62"));
   }
 
+
+}
+
+function drawScene(canvas: SkCanvas, game: V2Game, time: number) {
+  const world = ["#FF895C", "#7DD8E6", "#55D2B1", "#EBC16F"][game.worldIndex];
+  canvas.drawPicture(backgroundFor(game.worldIndex));
   for (const p of game.particles) {
     canvas.drawCircle(p.x, p.y, Math.max(1, p.life * 15), paint(p.color, Math.min(1, p.life * 4)));
   }
