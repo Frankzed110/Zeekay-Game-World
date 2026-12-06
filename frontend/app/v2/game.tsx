@@ -7,11 +7,11 @@ import { V2Battlefield } from "@/src/game/v2-render";
 import { V2Game, V2_WEAPONS, type V2WeaponId } from "@/src/game/v2-game";
 import { fonts } from "@/src/theme";
 
-const validWeapon = (value: unknown): value is V2WeaponId =>
+const validMode = (value: unknown): value is "campaign" | "boss-rush" | "endless" => value === "campaign" || value === "boss-rush" || value === "endless";\nconst validWeapon = (value: unknown): value is V2WeaponId =>
   value === "sunshot" || value === "longshot" || value === "thunderclap";
 
 export default function ReforgedCombatScreen() {
-  const params = useLocalSearchParams<{ weapon?: string }>();
+  const params = useLocalSearchParams<{ weapon?: string; mode?: string }>();
   const weaponId = validWeapon(params.weapon) ? params.weapon : "longshot";
   const [game] = useState(() => new V2Game(weaponId));
   const [hud, setHud] = useState({ hp: 100, ammo: game.ammo, reserve: game.reserve, wave: 1, world: 0, phase: game.phase, reload: false });
