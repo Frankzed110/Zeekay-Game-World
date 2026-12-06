@@ -237,24 +237,23 @@ export class V2Game {
     }
   }
 
-  private advanceWave() {
+  private restock() {\n    this.ammo = this.weapon.magazine;\n    this.reserve = Math.min(this.weapon.reserve, this.reserve + this.weapon.magazine * 2);\n  }\n\n  private advanceWave() {
     this.spawnClock = 0;
     if (this.mode === "boss-rush") {
       if (this.worldIndex < V2_WORLDS.length - 1) {
         this.worldIndex += 1; this.player.hp = Math.min(this.player.maxHp, this.player.hp + 28); this.events.push("world");
-        this.ammo = this.weapon.magazine; this.reserve = Math.min(this.weapon.reserve, this.reserve + this.weapon.magazine);
+        this.restock();
         this.spawnWave();
       } else { this.phase = "victory"; this.events.push("victory"); }
       return;
     }
     if (this.mode === "endless") {
       if (this.wave % 4 === 0) { this.worldIndex = (this.worldIndex + 1) % V2_WORLDS.length; this.events.push("world"); }
-      this.wave += 1; this.player.hp = Math.min(this.player.maxHp, this.player.hp + 8);
-      this.ammo = Math.min(this.weapon.magazine, this.ammo + 2);
+      this.wave += 1; this.player.hp = Math.min(this.player.maxHp, this.player.hp + 8); this.restock();
       this.spawnWave();
       return;
     }
-    if (this.wave < 4) { this.wave += 1; this.spawnWave(); return; }
+    if (this.wave < 4) { this.wave += 1; this.restock(); this.spawnWave(); return;}
     if (this.worldIndex < V2_WORLDS.length - 1) {
       this.worldIndex += 1; this.wave = 1; this.player.hp = Math.min(this.player.maxHp, this.player.hp + 22); this.events.push("world");
       this.ammo = this.weapon.magazine; this.reserve = Math.min(this.weapon.reserve, this.reserve + this.weapon.magazine);
