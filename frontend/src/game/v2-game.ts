@@ -97,7 +97,7 @@ export class V2Game {
   }
 
   setAim(direction: number) {
-    this.aim = Math.max(-0.95, Math.min(0.35, this.aim + direction * 0.055));
+    this.aim = Math.max(-0.95, Math.min(0.35, this.aim - direction * 0.055));
   }
 
   jump() {
