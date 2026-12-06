@@ -360,7 +360,7 @@ function drawFighter(canvas: SkCanvas, f: Fighter, e: Engine) {
   if (f.buffT > 0) canvas.drawCircle(0, -55, 50, glow("#6EE7A0", 12, 0.25));
   if (f.kind === "boss" && f.enraged) canvas.drawCircle(0, -60, 64, glow("#FF3B2F", 18, 0.35));
 
-  const skin = f.kind === "player" ? TEAM_COLORS.player.skin : isPlayerSide ? "#D9A27A" : "#2A2230";
+  const skin = f.kind === "player" ? (e.hero?.skin ?? TEAM_COLORS.player.skin) : isPlayerSide ? "#D9A27A" : "#2A2230";
   const legC = flash ? "#FFFFFF" : isPlayerSide ? "#3B2E26" : "#1E1824";
 
   // legs (low-poly)
@@ -387,7 +387,7 @@ function drawFighter(canvas: SkCanvas, f: Fighter, e: Engine) {
   // head
   canvas.drawCircle(0, -93, 11, fill(skin));
   if (f.kind === "player") {
-    canvas.drawPath(poly([-12, -92, -10, -106, 6, -108, 13, -98, 4, -100, -6, -96]), fill(TEAM_COLORS.player.hair));
+    canvas.drawPath(poly([-12, -92, -10, -106, 6, -108, 13, -98, 4, -100, -6, -96]), fill(e.hero?.hair ?? TEAM_COLORS.player.hair));
     canvas.drawPath(poly([-10, -98, -24, -84, -12, -90]), fill(TEAM_COLORS.player.hair)); // ponytail
     canvas.drawLine(-12, -100, 10, -104, stroke(trim, 2.5));
   } else if (isPlayerSide) {
@@ -407,7 +407,17 @@ function drawFighter(canvas: SkCanvas, f: Fighter, e: Engine) {
 
   // weapons / gear
   const shoulderY = -72;
-  if (f.kind === "player" || f.kind === "archer" || f.kind === "scout" || f.kind === "marksman" || f.kind === "champion" || f.kind === "boss") {
+  if (f.kind === "player" && e.firearm) {
+    canvas.drawLine(0, shoulderY + 2, 12, shoulderY, stroke(skin, 6));
+    canvas.save();
+    canvas.translate(16, shoulderY);
+    canvas.rotate((-f.angle * 180) / Math.PI, 0, 0);
+    canvas.drawPath(poly([-3, -4, 13, -4, 17, -2, 30, -2, 30, 3, 17, 3, 12, 7, 6, 7, 6, 3, -3, 3]), fill("#303846"));
+    canvas.drawPath(poly([12, -3, 29, -3, 29, -1, 12, -1]), fill(e.firearm.accent, 0.9));
+    canvas.drawLine(9, 3, 11, 13, stroke("#252936", 3));
+    canvas.drawCircle(30, 0, 2, glow(e.firearm.accent, 4, e.firearmHeld ? 0.75 : 0.3));
+    canvas.restore();
+  } else if (f.kind === "player" || f.kind === "archer" || f.kind === "scout" || f.kind === "marksman" || f.kind === "champion" || f.kind === "boss") {
     const draw = f.kind === "player" ? f.draw : f.draw;
     const ang = f.kind === "player" ? f.angle : f.state === "draw" ? 0.45 : 0.1;
     const nocked = f.kind === "player" ? e.drawing : f.state === "draw";
@@ -655,6 +665,15 @@ export function renderFrame(e: Engine, view: View, opts: RenderOptions): SkPictu
         continue;
       }
       const sp = Math.hypot(a.vx, a.vy) || 1;
+      if (a.kind === "bullet") {
+        const ux = a.vx / sp;
+        const uy = a.vy / sp;
+        const tint = a.ownerId === e.player.id ? (e.firearm?.accent ?? "#FFD77C") : "#FF9A54";
+        canvas.drawLine(a.x - ux * 28, a.y - uy * 28, a.x, a.y, stroke(tint, 5, 0.42));
+        canvas.drawLine(a.x - ux * 12, a.y - uy * 12, a.x, a.y, stroke("#FFF2C7", 2.5));
+        canvas.drawCircle(a.x, a.y, 3, fill("#FFFFFF"));
+        continue;
+      }
       const ux = a.vx / sp;
       const uy = a.vy / sp;
       const len = 36;

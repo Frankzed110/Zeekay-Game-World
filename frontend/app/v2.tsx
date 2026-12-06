@@ -1,9 +1,13 @@
-import React from "react";
+import React, { useState } from "react";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { V2_HEROES, V2_MODES, V2_WEAPONS, V2_WORLDS } from "@/src/game/v2-content";
+import { V2_HEROES, V2_MODES, V2_WORLDS, type ReforgedModeId } from "@/src/game/v2-content";
+import { FIREARMS, type FirearmId, type ReforgedHeroId } from "@/src/game/firearms";
+import { nextStoryStage } from "@/src/state/progression";
+import { Vista } from "@/src/components/vista";
+import { useSave } from "@/src/state/save";
 import { fonts } from "@/src/theme";
 
 const C = {
@@ -19,8 +23,19 @@ const C = {
 
 export default function ReforgedScreen() {
   const insets = useSafeAreaInsets();
+  const { save } = useSave();
+  const [selectedWorld, setSelectedWorld] = useState<string>("vale");
+  const [selectedHero, setSelectedHero] = useState<ReforgedHeroId>("kaia");
+  const [selectedMode, setSelectedMode] = useState<ReforgedModeId>("campaign");
+  const [selectedWeapon, setSelectedWeapon] = useState<FirearmId>("longshot");
+  const world = V2_WORLDS.find((item) => item.id === selectedWorld) ?? V2_WORLDS[0];
+  const mode = V2_MODES.find((item) => item.id === selectedMode) ?? V2_MODES[0];
+  const stageId = selectedMode === "campaign" ? (selectedWorld === "vale" ? nextStoryStage(save) : world.firstStage) : selectedMode === "boss-hunt" ? world.bossStage : mode.stageId;
+  const launch = () => router.push({ pathname: "/v2/game", params: { stageId, firearm: selectedWeapon, heroId: selectedHero } });
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
+      <Vista biome="vale" animate={false} style={StyleSheet.absoluteFill} />
+      <View pointerEvents="none" style={s.backdrop} />
       <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + 32 }]}>
         <View style={s.top}>
           <Text style={s.kicker}>ZEEKAY GAME WORLD  ·  REFORGED</Text>
@@ -31,83 +46,90 @@ export default function ReforgedScreen() {
 
         <View style={s.hero}>
           <Text style={s.eyebrow}>THE SUNSHARD WAR BEGINS</Text>
-          <Text style={s.title}>A world{"\n"}worth fighting for.</Text>
-          <Text style={s.copy}>Explore a fractured realm, build your crew, and choose how you fight. Your original campaign is safe in V1.</Text>
-          <Pressable accessibilityRole="button" style={s.primary} onPress={() => router.push({ pathname: "/v2/game", params: { weapon: "longshot" } })}>
-            <Text style={s.primaryText}>ENTER THE CAMPAIGN  →</Text>
+          <Text style={s.title}>The same world.{"\n"}A new arsenal.</Text>
+          <Text style={s.copy}>Ardenfall’s 12 original missions, physics, heroes, bosses, rescues and arenas now support a live firearm arsenal. Your existing progress continues in these same battles.</Text>
+          <Pressable accessibilityRole="button" style={s.primary} onPress={launch}>
+            <Text style={s.primaryText}>ENTER {mode.name.toUpperCase()}  →</Text>
           </Pressable>
         </View>
 
         <View style={s.sectionHead}>
           <Text style={s.sectionTitle}>THE FRONTIER</Text>
-          <Text style={s.sectionHint}>Four regions. Four distinct threats.</Text>
+          <Text style={s.sectionHint}>Choose a realm to enter its opening mission, or take on its boss hunt.</Text>
         </View>
         <View style={s.grid}>
           {V2_WORLDS.map((world) => (
-            <View key={world.name} style={[s.world, { borderColor: world.accent }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedWorld === world.id }}
+              key={world.id}
+              onPress={() => setSelectedWorld(world.id)}
+              style={[s.world, { borderColor: world.accent, borderWidth: selectedWorld === world.id ? 2 : 1 }]}
+            >
               <View style={[s.worldMark, { backgroundColor: world.accent }]} />
               <Text style={s.worldName}>{world.name}</Text>
               <Text style={s.worldDesc}>{world.tagline}</Text>
               <Text style={[s.worldThreat, { color: world.accent }]}>{world.threat}</Text>
-            </View>
+              <Text style={s.modeAction}>{selectedWorld === world.id ? "SELECTED" : "SELECT REALM"}</Text>
+            </Pressable>
           ))}
         </View>
 
         <View style={s.sectionHead}>
-          <Text style={s.sectionTitle}>YOUR CREW</Text>
-          <Text style={s.sectionHint}>Choose a hero with a different pace and strength.</Text>
+          <Text style={s.sectionTitle}>CHOOSE YOUR CHAMPION</Text>
+          <Text style={s.sectionHint}>Distinct combat stats and character colors. Existing RPG progression still applies.</Text>
         </View>
         <View style={s.modeRow}>
           {Object.values(V2_HEROES).map((hero) => (
             <Pressable
               accessibilityRole="button"
               key={hero.id}
-              onPress={() => router.push({ pathname: "/v2/game", params: { weapon: "longshot", mode: "campaign", hero: hero.id } })}
-              style={[s.mode, { borderColor: hero.coat, borderWidth: 1 }]}
+              onPress={() => setSelectedHero(hero.id)}
+              style={[s.mode, { borderColor: hero.coat, borderWidth: selectedHero === hero.id ? 2 : 1, opacity: selectedHero === hero.id ? 1 : 0.8 }]}
             >
               <Text style={[s.modeIcon, { color: hero.coat }]}>✦</Text>
               <Text style={s.modeName}>{hero.name}</Text>
-              <Text style={s.modeDesc}>{hero.epithet}  ·  {hero.hp} HP</Text>
-              <Text style={s.modeAction}>PLAY AS {hero.name}  →</Text>
+              <Text style={s.modeDesc}>{hero.epithet}  ·  {hero.hpDelta > 0 ? `+${hero.hpDelta}` : hero.hpDelta} HP  ·  MOVE ×{hero.moveMultiplier}</Text>
+              <Text style={s.modeAction}>{selectedHero === hero.id ? "SELECTED" : "CHOOSE CHAMPION"}</Text>
             </Pressable>
           ))}
         </View>
         <View style={s.sectionHead}>
           <Text style={s.sectionTitle}>CHOOSE YOUR FIGHT</Text>
-          <Text style={s.sectionHint}>Designed for short runs or long campaigns.</Text>
+          <Text style={s.sectionHint}>The modes use the original Engine and its mission rules.</Text>
         </View>
         <View style={s.modeRow}>
           {V2_MODES.map((mode) => (
             <Pressable
               accessibilityRole="button"
               key={mode.name}
-              onPress={() => router.push({ pathname: "/v2/game", params: { weapon: mode.weapon, mode: mode.id, hero: "kaia" } })}
-              style={s.mode}
+              onPress={() => setSelectedMode(mode.id)}
+              style={[s.mode, { borderWidth: selectedMode === mode.id ? 2 : 1, borderColor: selectedMode === mode.id ? C.gold : C.line }]}
             >
               <Text style={s.modeIcon}>{mode.mark}</Text>
               <Text style={s.modeName}>{mode.name}</Text>
               <Text style={s.modeDesc}>{mode.description}</Text>
-              <Text style={s.modeAction}>PLAY  →</Text>
+              <Text style={s.modeAction}>{selectedMode === mode.id ? "SELECTED" : "SELECT MODE"}</Text>
             </Pressable>
           ))}
         </View>
 
         <View style={s.sectionHead}>
           <Text style={s.sectionTitle}>THE ARMORY</Text>
-          <Text style={s.sectionHint}>Every weapon has a job. Every round counts.</Text>
+          <Text style={s.sectionHint}>Magazine, reserve ammo, reload speed and shot behavior differ by weapon.</Text>
         </View>
         <View style={s.weaponList}>
-          {Object.values(V2_WEAPONS).map((weapon) => (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Play with ${weapon.name}`} key={weapon.name} onPress={() => router.push({ pathname: "/v2/game", params: { weapon: weapon.id, hero: "kaia" } })} style={s.weapon}>
+          {Object.values(FIREARMS).map((weapon) => (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Select ${weapon.name}`} accessibilityState={{ selected: selectedWeapon === weapon.id }} key={weapon.id} onPress={() => setSelectedWeapon(weapon.id)} style={[s.weapon, { borderColor: selectedWeapon === weapon.id ? weapon.accent : C.line, borderWidth: selectedWeapon === weapon.id ? 2 : 1 }]}>
               <View style={{ flex: 1 }}>
                 <Text style={s.weaponName}>{weapon.name}</Text>
-                <Text style={s.weaponMeta}>{weapon.role}  ·  {weapon.magazine} rounds  ·  {weapon.reload}s reload</Text>
+                <Text style={s.weaponMeta}>{weapon.role}  ·  {weapon.magazine} / {weapon.reserve} rounds  ·  {weapon.reload}s reload</Text>
               </View>
-              <Text style={s.weaponDamage}>{weapon.damage}</Text>
+              <Text style={s.weaponDamage}>×{weapon.damageMultiplier.toFixed(2)}</Text>
             </Pressable>
           ))}
         </View>
-        <Text style={s.note}>MOVE: A / D or ← / →  ·  JUMP: Shift  ·  AIM: W / S or ↑ / ↓  ·  FIRE: hold Space  ·  RELOAD: R</Text>
+        <Text style={s.note}>TOUCH: drag to aim · hold to fire · tap reload.  DESKTOP: mouse drag or Space to fire · A / D to move · R to reload · Esc to pause. Your saved skills, rewards, bosses, rescue stages and arena systems are shared.</Text>
       </ScrollView>
     </View>
   );
@@ -115,6 +137,7 @@ export default function ReforgedScreen() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "#0C101899" },
   page: { width: "100%", maxWidth: 1040, alignSelf: "center", paddingHorizontal: 22, paddingTop: 18, gap: 28 },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
   kicker: { color: C.gold, fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1.4 },

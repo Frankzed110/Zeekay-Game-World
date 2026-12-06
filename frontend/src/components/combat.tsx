@@ -103,7 +103,7 @@ export function AimSurface({ engine, style, disabled }: { engine: Engine; style:
   });
   return (
     <GestureDetector gesture={pan}>
-      <View style={style} testID="combat-aim-surface" accessibilityLabel="Battlefield: drag to aim, release to shoot" />
+      <View style={style} testID="combat-aim-surface" accessibilityLabel={engine.firearm ? "Battlefield: drag to aim, hold to fire" : "Battlefield: drag to aim, release to shoot"} />
     </GestureDetector>
   );
 }
@@ -157,7 +157,8 @@ export function useKeyboardControls(engine: Engine, opts: { onPause: () => void;
       if (k === " ") {
         audio.unlock();
         engine.beginDraw();
-      } else if (k === "a" || k === "d" || k === "arrowleft" || k === "arrowright") updateMove();
+      } else if (k === "r" && engine.firearm) engine.reloadFirearm();
+      else if (k === "a" || k === "d" || k === "arrowleft" || k === "arrowright") updateMove();
       else if (k >= "1" && k <= "4") engine.useAbility(Number(k) - 1);
       else if (k === "q") optsRef.current.onCycleElement();
       else if (k === "escape") optsRef.current.onPause();
@@ -263,7 +264,7 @@ export function CombatHud({
             </Text>
           </View>
           <Bar value={hud.hp / hud.maxHp} color={hud.hp / hud.maxHp < 0.3 ? colors.error : colors.success} track="rgba(255,255,255,0.12)" />
-          <Bar value={hud.draw} color={hud.draw >= 1 ? colors.brandSecondary : colors.brand} track="rgba(255,255,255,0.08)" height={5} testID="combat-draw-meter" />
+          {hud.firearm ? <Bar value={hud.firearm.ammo / hud.firearm.magazine} color={colors.brandSecondary} track="rgba(255,255,255,0.08)" height={5} testID="combat-ammo-meter" /> : <Bar value={hud.draw} color={hud.draw >= 1 ? colors.brandSecondary : colors.brand} track="rgba(255,255,255,0.08)" height={5} testID="combat-draw-meter" />}
           {hud.allies.length ? (
             <View style={{ flexDirection: "row", gap: 6 }}>
               {hud.allies.map((a, i) => (
@@ -294,7 +295,7 @@ export function CombatHud({
       </View>
 
       {/* Top-center: wind + boss */}
-      <View pointerEvents="none" style={narrow ? { position: "absolute", top: insets.top + 124, right: R, alignItems: "flex-end", gap: space.sm, maxWidth: winW - panelW - L - R - space.sm } : { position: "absolute", top: insets.top + space.sm, left: 0, right: 0, alignItems: "center", gap: space.sm }}>
+      <View pointerEvents="box-none" style={narrow ? { position: "absolute", top: insets.top + 124, right: R, alignItems: "flex-end", gap: space.sm, maxWidth: winW - panelW - L - R - space.sm } : { position: "absolute", top: insets.top + space.sm, left: 0, right: 0, alignItems: "center", gap: space.sm }}>
         <Glass testID="combat-wind-indicator" style={{ minWidth: narrow ? 120 : 150 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
             <Icon name="weather-windy" size={16} color="#BFE6FF" />
@@ -310,6 +311,26 @@ export function CombatHud({
             <View style={{ flex: 1 }}>{windDir > 0 ? <View style={{ width: `${windPct * 100}%`, height: "100%", backgroundColor: "#8FD3FF" }} /> : null}</View>
           </View>
         </Glass>
+        {hud.firearm ? (
+          <Glass testID="combat-firearm" style={{ flexDirection: "row", alignItems: "center", gap: 12, minWidth: 168 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={[t, { fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 0.8 }]}>{hud.firearm.name.toUpperCase()}</Text>
+              <Text testID="combat-ammo" style={[t, { color: colors.brandSecondary, fontFamily: fonts.displayHeavy, fontSize: 18 }]}>
+                {hud.firearm.reloading ? "RELOADING" : `${hud.firearm.ammo} / ${hud.firearm.reserve}`}
+              </Text>
+            </View>
+            <Pressable
+              testID="combat-reload-button"
+              accessibilityRole="button"
+              accessibilityLabel={hud.firearm.reloading ? "Reloading" : "Reload firearm"}
+              disabled={hud.firearm.reloading || hud.firearm.ammo === hud.firearm.magazine || hud.firearm.reserve === 0}
+              onPress={() => engine.reloadFirearm()}
+              style={{ minWidth: 44, minHeight: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(244,184,74,0.18)", borderWidth: 1, borderColor: "rgba(244,184,74,0.5)", opacity: hud.firearm.reloading ? 0.55 : 1 }}
+            >
+              <Icon name="reload" size={20} color={colors.brandSecondary} />
+            </Pressable>
+          </Glass>
+        ) : null}
         {hud.boss ? (
           <Glass testID="combat-boss-bar" style={{ width: narrow ? 170 : 340, maxWidth: narrow ? undefined : "70%" }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
