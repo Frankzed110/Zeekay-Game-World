@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { V2_HEROES, V2_MODES, V2_WEAPONS, V2_WORLDS, type ReforgedModeId } from "@/src/game/v2-content";
+import { V2_HEROES, V2_MODES, V2_WORLDS, type ReforgedModeId } from "@/src/game/v2-content";
 import { FIREARMS, type FirearmId, type ReforgedHeroId } from "@/src/game/firearms";
 import { nextStoryStage } from "@/src/state/progression";
 import { useSave } from "@/src/state/save";
@@ -86,7 +86,7 @@ export default function ReforgedScreen() {
             >
               <Text style={[s.modeIcon, { color: hero.coat }]}>✦</Text>
               <Text style={s.modeName}>{hero.name}</Text>
-              <Text style={s.modeDesc}>{hero.epithet}  ·  {hero.hp} HP</Text>
+              <Text style={s.modeDesc}>{hero.epithet}  ·  {hero.hpDelta > 0 ? `+${hero.hpDelta}` : hero.hpDelta} HP  ·  MOVE ×{hero.moveMultiplier}</Text>
               <Text style={s.modeAction}>{selectedHero === hero.id ? "SELECTED" : "CHOOSE CHAMPION"}</Text>
             </Pressable>
           ))}
