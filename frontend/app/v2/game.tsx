@@ -7,7 +7,8 @@ import { V2Battlefield } from "@/src/game/v2-render";
 import { V2Game, V2_WEAPONS, type V2WeaponId } from "@/src/game/v2-game";
 import { fonts } from "@/src/theme";
 
-const validMode = (value: unknown): value is "campaign" | "boss-rush" | "endless" => value === "campaign" || value === "boss-rush" || value === "endless";\nconst validWeapon = (value: unknown): value is V2WeaponId =>
+const validMode = (value: unknown): value is "campaign" | "boss-rush" | "endless" => value === "campaign" || value === "boss-rush" || value === "endless";
+const validWeapon = (value: unknown): value is V2WeaponId =>
   value === "sunshot" || value === "longshot" || value === "thunderclap";
 
 export default function ReforgedCombatScreen() {
