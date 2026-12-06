@@ -143,13 +143,13 @@ export function renderV2(game: V2Game, width: number, height: number, time: numb
     const visibleW = width / scale;
     const cameraX = Math.max(0, Math.min(game.worldW - visibleW, game.player.x - visibleW * 0.36));
     canvas.scale(scale, scale);
-    canvas.translate(-cameraX, 0);
+    const shakeX = game.shake > 0 ? Math.sin(time * 88) * game.shake * 20 : 0;\n    canvas.translate(-cameraX + shakeX, 0);
     drawScene(canvas, game, time);
     canvas.restore();
   }, { width, height });
 }
 
-export function V2Battlefield({ game, onFrame, running = true }: { game: V2Game; onFrame?: () => void; running?: boolean }) {
+export function V2Battlefield({ game, onFrame, onEvents, running = true }: { game: V2Game; onFrame?: () => void; onEvents?: (events: ReturnType<V2Game["drainEvents"]>) => void; running?: boolean }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [picture, setPicture] = useState<SkPicture | null>(null);
   const clockRef = React.useRef(0);
@@ -161,7 +161,7 @@ export function V2Battlefield({ game, onFrame, running = true }: { game: V2Game;
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 1 / 60;
       last = ts;
       clockRef.current += dt;
-      game.update(dt);
+      game.update(dt);\n      const events = game.drainEvents();\n      if (events.length) onEvents?.(events);
       // HUD refresh is intentionally capped at 8 Hz; the Skia picture remains frame-smooth.
       if (ts - lastHud > 125) { lastHud = ts; onFrame?.(); }
       setPicture(renderV2(game, size.width, size.height, clockRef.current));
@@ -169,7 +169,7 @@ export function V2Battlefield({ game, onFrame, running = true }: { game: V2Game;
     };
     frame = requestAnimationFrame(loop);
     return () => { active = false; cancelAnimationFrame(frame); };
-  }, [game, size, onFrame, running]);
+  }, [game, size, onFrame, onEvents, running]);
   const onLayout = (e: LayoutChangeEvent) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height });
   return (
     <View style={{ flex: 1 }} onLayout={onLayout} testID="v2-battlefield">
