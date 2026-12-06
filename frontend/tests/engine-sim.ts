@@ -80,7 +80,7 @@ if (firearmRun.firearmAmmo !== 23 || !firearmRun.arrows.some((a) => a.kind === "
 firearmRun.releaseDraw();
 firearmRun.reloadFirearm();
 for (let i = 0; i < 70; i++) firearmRun.update(1 / 30);
-if (firearmRun.firearmAmmo !== 24 || firearmRun.firearmReserve !== 143) {
+if (Number(firearmRun.firearmAmmo) !== 24 || Number(firearmRun.firearmReserve) !== 143) {
   console.error("Firearm reload did not refill from reserve.");
   process.exit(1);
 }
