@@ -4,7 +4,7 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
-const gun = new V2Game("sunshot");
+const rune = new V2Game("sunshot", "campaign", "rune");\nassert(rune.player.hp === 86 && rune.player.speed > 260, "Rune must have a distinct agile profile");\nconst orin = new V2Game("longshot", "campaign", "orin");\nassert(orin.player.maxHp === 128 && orin.player.damageMultiplier < 1, "Orin must trade damage for durability");\n\nconst gun = new V2Game("sunshot");
 const target = gun.enemies[0];
 target.x = gun.player.x + 78;
 gun.fireHeld = true;
