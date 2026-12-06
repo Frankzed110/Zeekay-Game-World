@@ -7,7 +7,7 @@ name: Deploy web game
 
 on:
   push:
-    branches: ["main", "claude/amazing-babbage-szh9fw"]
+    branches: ["main", "claude/amazing-babbage-szh9fw", "codex/zeekay-2x-upgrade"]
   pull_request:
     branches: ["main", "claude/amazing-babbage-szh9fw"]
   workflow_dispatch:
