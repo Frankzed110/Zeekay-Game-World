@@ -7,10 +7,11 @@ import { Engine, G, GROUND_Y, solveLaunchAngle } from "../src/game/engine";
 import { ALL_STAGES } from "../src/game/missions";
 import { buildLoadout } from "../src/game/rpg";
 import type { Difficulty, StageDef } from "../src/game/types";
+import type { FirearmId } from "../src/game/firearms";
 
 declare const process: { exit(code: number): never };
 
-function makeEngine(stage: StageDef, level: number, difficulty: Difficulty = "normal", seed = 7) {
+function makeEngine(stage: StageDef, level: number, difficulty: Difficulty = "normal", seed = 7, firearm?: FirearmId) {
   const player = buildLoadout({
     name: "Bot", level, klass: "ranger",
     attrs: { power: level, precision: level, agility: level, vitality: level },
@@ -18,7 +19,7 @@ function makeEngine(stage: StageDef, level: number, difficulty: Difficulty = "no
     armorId: "ranger_mail", element: level >= 6 ? "storm" : "fire", drillStars: 3,
   });
   const allies = stage.type === "coop" ? (["marksman", "tank"] as const) : stage.type === "duel" || stage.type === "training" ? [] : (["marksman"] as const);
-  return new Engine({ stage, difficulty, player, allies: [...allies], tutorial: false, seed });
+  return new Engine({ stage, difficulty, player, allies: [...allies], tutorial: false, seed, firearm });
 }
 
 /** Simple bot. Returns the engine after the run. */
@@ -65,6 +66,32 @@ function play(e: Engine, maxSeconds = 400) {
     e.drainEvents();
   }
   return e;
+}
+
+const firearmRun = makeEngine(ALL_STAGES[0], 3, "normal", 77, "longshot");
+firearmRun.setFacing(1);
+firearmRun.aim = 0;
+firearmRun.beginDraw();
+firearmRun.update(1 / 60);
+if (firearmRun.firearmAmmo !== 23 || !firearmRun.arrows.some((a) => a.kind === "bullet")) {
+  console.error("Firearm did not launch a bullet and spend exactly one round.");
+  process.exit(1);
+}
+firearmRun.releaseDraw();
+firearmRun.reloadFirearm();
+for (let i = 0; i < 70; i++) firearmRun.update(1 / 30);
+if (firearmRun.firearmAmmo !== 24 || firearmRun.firearmReserve !== 143) {
+  console.error("Firearm reload did not refill from reserve.");
+  process.exit(1);
+}
+const scatterRun = makeEngine(ALL_STAGES[0], 3, "normal", 78, "thunderclap");
+scatterRun.setFacing(1);
+scatterRun.aim = 0;
+scatterRun.beginDraw();
+scatterRun.update(1 / 60);
+if (scatterRun.firearmAmmo !== 7 || scatterRun.shots !== 7) {
+  console.error("Scattergun should spend one shell and launch its seven pellets.");
+  process.exit(1);
 }
 
 let failures = 0;
