@@ -54,7 +54,7 @@ export default function ReforgedCombatScreen() {
       if (e.repeat) return;
       held.current.add(key);
       updateMovement();
-      if (key === " " || key === "j") { audio.unlock(); game.fireHeld = true; }
+      if (key === " " || key === "j") { audio.unlock(); game.setFire(true); }
       if (key === "w" || key === "arrowup") game.setAim(1);
       if (key === "s" || key === "arrowdown") game.setAim(-1);
       if (key === "shift") game.jump();
@@ -64,14 +64,14 @@ export default function ReforgedCombatScreen() {
     const up = (e: KeyboardEvent) => {
       held.current.delete(e.key.toLowerCase());
       updateMovement();
-      if (e.key === " " || e.key.toLowerCase() === "j") game.fireHeld = false;
+      if (e.key === " " || e.key.toLowerCase() === "j") game.setFire(false);
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
   }, [game, updateMovement]);
 
-  useEffect(() => { game.paused = paused; }, [game, paused]);
+  useEffect(() => { game.setPaused(paused); }, [game, paused]);
 
   const control = useCallback((label: string, onPress: () => void, onDown?: () => void, onUp?: () => void) => (
     <Pressable
@@ -119,8 +119,8 @@ export default function ReforgedCombatScreen() {
 
       <View style={[s.controls, { bottom: insets.bottom + 14 }]}>
         <View style={s.leftControls}>
-          {control("◀", () => {}, () => { held.current.add("a"); updateMovement(); }, () => { held.current.delete("a"); updateMovement(); })}
-          {control("▶", () => {}, () => { held.current.add("d"); updateMovement(); }, () => { held.current.delete("d"); updateMovement(); })}
+          {control("◀", () => {}, () => game.setMove(-1), () => game.setMove(0))}
+          {control("▶", () => {}, () => game.setMove(1), () => game.setMove(0))}
         </View>
         <View style={s.centerControls}>
           {control("AIM−", () => game.setAim(-1))}
@@ -129,7 +129,7 @@ export default function ReforgedCombatScreen() {
         <View style={s.rightControls}>
           {control("JUMP", () => game.jump())}
           {control("RELOAD", () => game.reload())}
-          {control("FIRE", () => {}, () => { audio.unlock(); game.fireHeld = true; }, () => { game.fireHeld = false; })}
+          {control("FIRE", () => {}, () => { audio.unlock(); game.setFire(true); }, () => { game.setFire(false); })}
         </View>
       </View>
 
