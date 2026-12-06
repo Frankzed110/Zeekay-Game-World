@@ -49,6 +49,8 @@ export interface V2Enemy {
   hit: number;
 }
 
+export interface V2Particle { x: number; y: number; vx: number; vy: number; life: number; color: string; }
+
 export interface V2Bullet {
   id: number;
   x: number;
@@ -66,6 +68,7 @@ export class V2Game {
   readonly player: V2Player = { x: 170, y: 565, vy: 0, hp: 100, facing: 1 };
   readonly enemies: V2Enemy[] = [];
   readonly bullets: V2Bullet[] = [];
+  readonly particles: V2Particle[] = [];
   readonly weapon: V2Weapon;
   worldIndex = 0;
   wave = 1;
@@ -78,6 +81,8 @@ export class V2Game {
   move = 0;
   fireHeld = false;
   cooldown = 0;
+  muzzleFlash = 0;
+  shake = 0;
   score = 0;
   elapsed = 0;
   private spawnClock = 0;
@@ -114,7 +119,7 @@ export class V2Game {
     const w = this.weapon.id;
     this.phase = "playing"; this.paused = false;
     this.player.x = 170; this.player.y = this.ground; this.player.vy = 0; this.player.hp = 100; this.player.facing = 1;
-    this.enemies.length = 0; this.bullets.length = 0;
+    this.enemies.length = 0; this.bullets.length = 0; this.particles.length = 0;
     this.worldIndex = 0; this.wave = 1; this.score = 0; this.elapsed = 0;
     this.ammo = V2_WEAPONS[w].magazine; this.reserve = V2_WEAPONS[w].reserve;
     this.reloadLeft = 0; this.reloading = false; this.spawnClock = 0;
@@ -126,6 +131,8 @@ export class V2Game {
     if (this.phase !== "playing" || this.paused || dt === 0) return;
     this.elapsed += dt;
     this.cooldown = Math.max(0, this.cooldown - dt);
+    this.muzzleFlash = Math.max(0, this.muzzleFlash - dt);
+    this.shake = Math.max(0, this.shake - dt);
     this.player.x = Math.max(90, Math.min(1000, this.player.x + this.move * 260 * dt));
     this.player.vy += 1550 * dt;
     this.player.y = Math.min(this.ground, this.player.y + this.player.vy * dt);
@@ -139,14 +146,14 @@ export class V2Game {
       }
     } else if (this.fireHeld && this.cooldown === 0) this.shoot();
 
-    for (let i = this.bullets.length - 1; i >= 0; i--) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {\n      const p = this.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 560 * dt; p.life -= dt;\n      if (p.life <= 0) this.particles.splice(i, 1);\n    }\n    for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       let hit = false;
       for (let j = this.enemies.length - 1; j >= 0; j--) {
         const e = this.enemies[j];
         if (Math.abs(b.x - e.x) < (e.boss ? 58 : 32) && b.y > e.y - (e.boss ? 195 : 125) && b.y < e.y) {
-          e.hp -= b.damage; e.hit = 0.12; hit = true;
+          e.hp -= b.damage; e.hit = 0.12; hit = true;\n          for (let n = 0; n < 5; n++) this.particles.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 240, vy: -60 - Math.random() * 180, life: 0.18 + Math.random() * 0.22, color: n % 2 ? "#FFE0A2" : "#FF8B55" });
           if (e.hp <= 0) { this.score += e.boss ? 500 : 100; this.enemies.splice(j, 1); }
           break;
         }
@@ -161,7 +168,7 @@ export class V2Game {
       } else {
         e.attack -= dt;
         if (e.attack <= 0 && Math.abs(this.player.y - e.y) < 95) {
-          this.player.hp = Math.max(0, this.player.hp - (e.boss ? 14 : 8));
+          this.player.hp = Math.max(0, this.player.hp - (e.boss ? 14 : 8)); this.shake = 0.14;
           e.attack = e.boss ? 1.45 : 1.2;
         }
       }
@@ -192,7 +199,7 @@ export class V2Game {
       const isBoss = boss;
       const hp = isBoss ? 650 + this.worldIndex * 120 : 70 + this.wave * 16 + this.worldIndex * 14;
       this.enemies.push({
-        id: this.nextId++, x: 1050 + i * 94, y: this.ground, hp, maxHp: hp,
+        id: this.nextId++, x: Math.max(80, Math.min(this.worldW - 80, this.player.x + (this.player.x > 650 ? -1 : 1) * (480 + i * 85))), y: this.ground, hp, maxHp: hp,
         speed: isBoss ? 48 : 64 + this.wave * 5, attack: 0.8 + i * 0.4, boss: isBoss, hit: 0,
       });
     }
