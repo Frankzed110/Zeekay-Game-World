@@ -146,7 +146,7 @@ export class V2Game {
     this.enemies.length = 0; this.bullets.length = 0; this.particles.length = 0; this.events.length = 0;
     this.worldIndex = 0; this.wave = this.mode === "boss-rush" ? 4 : 1; this.score = 0; this.elapsed = 0; this.randomState = 0x51A7;
     this.ammo = V2_WEAPONS[w].magazine; this.reserve = V2_WEAPONS[w].reserve;
-    this.reloadLeft = 0; this.reloading = false; this.spawnClock = 0;
+    this.reloadLeft = 0; this.reloading = false; this.spawnClock = 0; this.fireHeld = false; this.move = 0; this.cooldown = 0; this.muzzleFlash = 0; this.shake = 0; this.aim = -0.12; this.nextId = 1;
     this.spawnWave();
   }
 
@@ -214,7 +214,7 @@ export class V2Game {
   private shoot() {
     if (this.ammo <= 0) { this.reload(); return; }
     this.ammo -= 1;
-    this.cooldown = this.weapon.fireDelay;
+    this.cooldown = this.weapon.fireDelay; this.muzzleFlash = 0.08; this.events.push("fire");
     for (let i = 0; i < this.weapon.pellets; i++) {
       const offset = (i - (this.weapon.pellets - 1) / 2) * this.weapon.spread;
       const a = this.aim + offset;
