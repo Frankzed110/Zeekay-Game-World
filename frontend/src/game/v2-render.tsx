@@ -97,19 +97,19 @@ function drawScene(canvas: SkCanvas, game: V2Game, time: number) {
   }
 
   for (const e of game.enemies) drawEnemy(canvas, e.x, e.y, e.hp, e.maxHp, e.boss, e.hit > 0, world, time);
-  drawHero(canvas, game.player.x, game.player.y, game.player.facing, world, game.aim);
+  drawHero(canvas, game.player.x, game.player.y, game.player.facing, game.hero.coat, game.hero.skin, game.hero.hair, world, game.aim);
   if (game.muzzleFlash > 0) { const mx = game.player.x + game.player.facing * 92; const my = game.player.y - 67 - Math.sin(game.aim) * 44; canvas.drawCircle(mx, my, 23 * (game.muzzleFlash / 0.08), paint(world, 0.4)); canvas.drawCircle(mx, my, 8, paint("#FFF0B9")); }
 }
 
-function drawHero(canvas: SkCanvas, x: number, y: number, facing: number, accent: string, aim: number) {
+function drawHero(canvas: SkCanvas, x: number, y: number, facing: number, coat: string, skin: string, hair: string, accent: string, aim: number) {
   canvas.drawOval(Skia.XYWHRect(x - 45, y - 7, 90, 16), paint("#05090D", 0.65));
   const flip = facing;
   canvas.drawPath(poly([x - 25 * flip, y - 80, x - 48 * flip, y - 18, x - 21 * flip, y - 33, x + 14 * flip, y - 16, x + 20 * flip, y - 72], "#6D3141").path, paint("#6D3141"));
   rrect(canvas, x - 20, y - 37, 14, 35, 4, "#283440");
   rrect(canvas, x + 5, y - 37, 14, 35, 4, "#283440");
-  canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x - 24, y - 83, 49, 52), 5, 5), paint("#D08A61"));
-  canvas.drawCircle(x, y - 105, 20, paint("#DDB08D"));
-  canvas.drawPath(poly([x - 21, y - 111, x - 11, y - 132, x + 16, y - 126, x + 23, y - 106, x + 2, y - 114], "#312936").path, paint("#312936"));
+  canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x - 24, y - 83, 49, 52), 5, 5), paint(coat));
+  canvas.drawCircle(x, y - 105, 20, paint(skin));
+  canvas.drawPath(poly([x - 21, y - 111, x - 11, y - 132, x + 16, y - 126, x + 23, y - 106, x + 2, y - 114], "#312936").path, paint(hair));
   canvas.drawRect(Skia.XYWHRect(x - 11, y - 90, 23, 5), paint("#ECBD68"));
   const gunEndX = x + facing * (44 + Math.cos(aim) * 44);
   const gunEndY = y - 67 - Math.sin(aim) * 44;
