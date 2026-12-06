@@ -87,14 +87,18 @@ function drawScene(canvas: SkCanvas, game: V2Game, time: number) {
     canvas.drawRect(Skia.XYWHRect(x - 32, 522, 72, 7), paint("#A98A62"));
   }
 
-  for (const p of game.particles) {\n    canvas.drawCircle(p.x, p.y, Math.max(1, p.life * 15), paint(p.color, Math.min(1, p.life * 4)));\n  }\n  for (const b of game.bullets) {
+  for (const p of game.particles) {
+    canvas.drawCircle(p.x, p.y, Math.max(1, p.life * 15), paint(p.color, Math.min(1, p.life * 4)));
+  }
+  for (const b of game.bullets) {
     line(canvas, b.x - b.vx * 0.025, b.y - b.vy * 0.025, b.x, b.y, world, 6, 0.25);
     canvas.drawCircle(b.x, b.y, 4, paint("#FFF3CB"));
     canvas.drawCircle(b.x, b.y, 2.2, paint(world));
   }
 
   for (const e of game.enemies) drawEnemy(canvas, e.x, e.y, e.hp, e.maxHp, e.boss, e.hit > 0, world, time);
-  drawHero(canvas, game.player.x, game.player.y, game.player.facing, world, game.aim);\n  if (game.muzzleFlash > 0) { const mx = game.player.x + game.player.facing * 92; const my = game.player.y - 67 - Math.sin(game.aim) * 44; canvas.drawCircle(mx, my, 23 * (game.muzzleFlash / 0.08), paint(world, 0.4)); canvas.drawCircle(mx, my, 8, paint("#FFF0B9")); }
+  drawHero(canvas, game.player.x, game.player.y, game.player.facing, world, game.aim);
+  if (game.muzzleFlash > 0) { const mx = game.player.x + game.player.facing * 92; const my = game.player.y - 67 - Math.sin(game.aim) * 44; canvas.drawCircle(mx, my, 23 * (game.muzzleFlash / 0.08), paint(world, 0.4)); canvas.drawCircle(mx, my, 8, paint("#FFF0B9")); }
 }
 
 function drawHero(canvas: SkCanvas, x: number, y: number, facing: number, accent: string, aim: number) {
