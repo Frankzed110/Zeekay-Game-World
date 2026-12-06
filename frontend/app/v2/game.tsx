@@ -180,7 +180,7 @@ const s = StyleSheet.create({
   control: { minWidth: 42, height: 46, paddingHorizontal: 5, borderRadius: 14, borderWidth: 1, borderColor: "#56657A", backgroundColor: "#151D29E8", alignItems: "center", justifyContent: "center" },
   controlDown: { backgroundColor: "#F4B84A", transform: [{ scale: 0.96 }] },
   controlText: { color: "#F5F1E8", fontFamily: fonts.bodyBold, fontSize: 9, letterSpacing: 0.1 },
-  overlay: { ...StyleSheet.absoluteFillObject, zIndex: 5, backgroundColor: "#080B10B8", alignItems: "center", justifyContent: "center", padding: 22 },
+  overlay: { ...StyleSheet.absoluteFill, zIndex: 5, backgroundColor: "#080B10B8", alignItems: "center", justifyContent: "center", padding: 22 },
   modal: { width: "100%", maxWidth: 420, borderRadius: 22, borderWidth: 1, borderColor: "#65738A", padding: 25, backgroundColor: "#151D29", gap: 11, alignItems: "flex-start" },
   modalKicker: { color: "#F4B84A", fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.3 },
   modalTitle: { color: "#F5F1E8", fontFamily: fonts.displayHeavy, fontSize: 32 },
