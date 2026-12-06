@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { V2Battlefield } from "@/src/game/v2-render";
-import { V2Game, V2_WEAPONS, type V2HeroId, type V2ModeId, type V2WeaponId } from "@/src/game/v2-game";
+import { V2Game, V2_WEAPONS, type V2HeroId, type V2ModeId, type V2Sound, type V2WeaponId } from "@/src/game/v2-game";\nimport { audio } from "@/src/game/audio";\nimport type { EngineEventType } from "@/src/game/types";
 import { fonts } from "@/src/theme";
 
 const validMode = (value: unknown): value is "campaign" | "boss-rush" | "endless" => value === "campaign" || value === "boss-rush" || value === "endless";
@@ -25,7 +25,7 @@ export default function ReforgedCombatScreen() {
     setHud({ hp: game.player.hp, ammo: game.ammo, reserve: game.reserve, wave: game.wave, world: game.worldIndex, phase: game.phase, reload: game.reloadLeft > 0 });
   }, [game]);
 
-  const updateMovement = useCallback(() => {
+  const handleEvents = useCallback((events: V2Sound[]) => {\n    const sounds: Record<V2Sound, EngineEventType> = { fire: "release", impact: "hit", hurt: "hurt", boss: "boss", victory: "victory", defeat: "defeat", world: "levelup" };\n    for (const event of events) {\n      audio.playEvent(sounds[event]);\n      if (event === "world") audio.playMusic(["ember", "frost", "isles", "boss"][game.worldIndex] as "ember" | "frost" | "isles" | "boss");\n    }\n  }, [game]);\n  useEffect(() => { audio.playMusic(["ember", "frost", "isles", "boss"][game.worldIndex] as "ember" | "frost" | "isles" | "boss"); }, [game]);\n\n  const updateMovement = useCallback(() => {
     const left = held.current.has("a") || held.current.has("arrowleft");
     const right = held.current.has("d") || held.current.has("arrowright");
     game.setMove(left === right ? 0 : left ? -1 : 1);
@@ -39,7 +39,7 @@ export default function ReforgedCombatScreen() {
       if (e.repeat) return;
       held.current.add(key);
       updateMovement();
-      if (key === " " || key === "j") game.fireHeld = true;
+      if (key === " " || key === "j") { audio.unlock(); game.fireHeld = true; }
       if (key === "w" || key === "arrowup") game.setAim(1);
       if (key === "s" || key === "arrowdown") game.setAim(-1);
       if (key === "shift") game.jump();
@@ -79,7 +79,7 @@ export default function ReforgedCombatScreen() {
 
   return (
     <View style={s.root}>
-      <V2Battlefield game={game} onFrame={refreshHud} running={!paused && hud.phase === "playing"} />
+      <V2Battlefield game={game} onFrame={refreshHud} onEvents={handleEvents} running={!paused && hud.phase === "playing"} />
       <View pointerEvents="box-none" style={[s.hud, { top: insets.top + 8 }]}>
         <View style={s.brand}>
           <Text style={s.kicker}>ZEEKAY  ·  REFORGED</Text>
@@ -114,7 +114,7 @@ export default function ReforgedCombatScreen() {
         <View style={s.rightControls}>
           {control("JUMP", () => game.jump())}
           {control("RELOAD", () => game.reload())}
-          {control("FIRE", () => {}, () => { game.fireHeld = true; }, () => { game.fireHeld = false; })}
+          {control("FIRE", () => {}, () => { audio.unlock(); game.fireHeld = true; }, () => { game.fireHeld = false; })}
         </View>
       </View>
 
