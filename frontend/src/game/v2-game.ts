@@ -202,7 +202,7 @@ export class V2Game {
         }
       }
     }
-    if (this.player.hp <= 0 && this.phase !== "defeat") { this.phase = "defeat"; this.events.push("defeat"); }
+    if (this.player.hp <= 0) { this.phase = "defeat"; this.events.push("defeat"); }
     if (this.enemies.length === 0) {
       this.spawnClock += dt;
       if (this.spawnClock > 0.85) this.advanceWave();
