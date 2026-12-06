@@ -8,6 +8,8 @@ name: Deploy web game
 on:
   push:
     branches: ["main", "claude/amazing-babbage-szh9fw"]
+  pull_request:
+    branches: ["main", "claude/amazing-babbage-szh9fw"]
   workflow_dispatch:
 
 permissions:
@@ -49,6 +51,7 @@ jobs:
           path: frontend/dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:
