@@ -93,7 +93,7 @@ function drawScene(canvas: SkCanvas, game: V2Game, time: number) {
     canvas.drawCircle(b.x, b.y, 2.2, paint(world));
   }
 
-  for (const e of game.enemies) drawEnemy(canvas, e.x, e.y, e.boss, e.hit > 0, world, time);
+  for (const e of game.enemies) drawEnemy(canvas, e.x, e.y, e.hp, e.maxHp, e.boss, e.hit > 0, world, time);
   drawHero(canvas, game.player.x, game.player.y, game.player.facing, world, game.aim);
 }
 
@@ -101,8 +101,8 @@ function drawHero(canvas: SkCanvas, x: number, y: number, facing: number, accent
   canvas.drawOval(Skia.XYWHRect(x - 45, y - 7, 90, 16), paint("#05090D", 0.65));
   const flip = facing;
   canvas.drawPath(poly([x - 25 * flip, y - 80, x - 48 * flip, y - 18, x - 21 * flip, y - 33, x + 14 * flip, y - 16, x + 20 * flip, y - 72], "#6D3141").path, paint("#6D3141"));
-  canvas.drawRect(Skia.XYWHRect(x - 20, y - 37, 14, 35, 4), paint("#283440"));
-  canvas.drawRect(Skia.XYWHRect(x + 5, y - 37, 14, 35, 4), paint("#283440"));
+  rrect(canvas, x - 20, y - 37, 14, 35, 4, "#283440");
+  rrect(canvas, x + 5, y - 37, 14, 35, 4, "#283440");
   canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x - 24, y - 83, 49, 52), 5, 5), paint("#D08A61"));
   canvas.drawCircle(x, y - 105, 20, paint("#DDB08D"));
   canvas.drawPath(poly([x - 21, y - 111, x - 11, y - 132, x + 16, y - 126, x + 23, y - 106, x + 2, y - 114], "#312936").path, paint("#312936"));
@@ -114,7 +114,7 @@ function drawHero(canvas: SkCanvas, x: number, y: number, facing: number, accent
   canvas.drawCircle(x + facing * 8, y - 108, 3, paint("#F7E4CB"));
 }
 
-function drawEnemy(canvas: SkCanvas, x: number, y: number, boss: boolean, hit: boolean, accent: string, time: number) {
+function drawEnemy(canvas: SkCanvas, x: number, y: number, hp: number, maxHp: number, boss: boolean, hit: boolean, accent: string, time: number) {
   const scale = boss ? 1.7 : 1;
   const h = boss ? 185 : 119;
   const flash = hit ? "#F5DFA2" : boss ? "#442D44" : "#42505A";
@@ -129,7 +129,7 @@ function drawEnemy(canvas: SkCanvas, x: number, y: number, boss: boolean, hit: b
   canvas.drawRect(Skia.XYWHRect(x + 5 * scale, y - h + 16 * scale, 7 * scale, 4 * scale), paint("#FF665C"));
   const barW = boss ? 170 : 52;
   canvas.drawRect(Skia.XYWHRect(x - barW / 2, y - h - 24, barW, 6), paint("#161A22"));
-  canvas.drawRect(Skia.XYWHRect(x - barW / 2, y - h - 24, barW * Math.max(0, boss ? 0.7 + 0.1 * Math.sin(time * 3) : 0.75), 6), paint(accent));
+  canvas.drawRect(Skia.XYWHRect(x - barW / 2, y - h - 24, barW * Math.max(0, hp / maxHp), 6), paint(accent));
 }
 
 export function renderV2(game: V2Game, width: number, height: number, time: number): SkPicture {
