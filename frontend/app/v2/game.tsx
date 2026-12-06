@@ -17,7 +17,9 @@ const validWeapon = (value: unknown): value is V2WeaponId =>
 export default function ReforgedCombatScreen() {
   const params = useLocalSearchParams<{ weapon?: string; mode?: string; hero?: string }>();
   const weaponId = validWeapon(params.weapon) ? params.weapon : "longshot";
-  const [game] = useState(() => new V2Game(weaponId));
+  const modeId: V2ModeId = validMode(params.mode) ? params.mode : "campaign";
+  const heroId = validHero(params.hero) ? params.hero : "kaia";
+  const [game] = useState(() => new V2Game(weaponId, modeId, heroId));
   const [hud, setHud] = useState({ hp: 100, ammo: game.ammo, reserve: game.reserve, wave: 1, world: 0, phase: game.phase, reload: false });
   const [paused, setPaused] = useState(false);
   const held = useRef(new Set<string>());
