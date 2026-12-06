@@ -4,11 +4,14 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { V2Battlefield } from "@/src/game/v2-render";
-import { V2Game, V2_WEAPONS, type V2HeroId, type V2ModeId, type V2Sound, type V2WeaponId } from "@/src/game/v2-game";\nimport { audio } from "@/src/game/audio";\nimport type { EngineEventType } from "@/src/game/types";
+import { V2Game, V2_WEAPONS, type V2HeroId, type V2ModeId, type V2Sound, type V2WeaponId } from "@/src/game/v2-game";
+import { audio } from "@/src/game/audio";
+import type { EngineEventType } from "@/src/game/types";
 import { fonts } from "@/src/theme";
 
 const validMode = (value: unknown): value is "campaign" | "boss-rush" | "endless" => value === "campaign" || value === "boss-rush" || value === "endless";
-const validHero = (value: unknown): value is V2HeroId => value === "kaia" || value === "rune" || value === "orin";\nconst validWeapon = (value: unknown): value is V2WeaponId =>
+const validHero = (value: unknown): value is V2HeroId => value === "kaia" || value === "rune" || value === "orin";
+const validWeapon = (value: unknown): value is V2WeaponId =>
   value === "sunshot" || value === "longshot" || value === "thunderclap";
 
 export default function ReforgedCombatScreen() {
@@ -19,13 +22,23 @@ export default function ReforgedCombatScreen() {
   const [paused, setPaused] = useState(false);
   const held = useRef(new Set<string>());
   const insets = useSafeAreaInsets();
-  const weapon = V2_WEAPONS[game.weapon.id];\n  const percent = Math.round((hud.hp / game.player.maxHp) * 100);
+  const weapon = V2_WEAPONS[game.weapon.id];
+  const percent = Math.round((hud.hp / game.player.maxHp) * 100);
 
   const refreshHud = useCallback(() => {
     setHud({ hp: game.player.hp, ammo: game.ammo, reserve: game.reserve, wave: game.wave, world: game.worldIndex, phase: game.phase, reload: game.reloadLeft > 0 });
   }, [game]);
 
-  const handleEvents = useCallback((events: V2Sound[]) => {\n    const sounds: Record<V2Sound, EngineEventType> = { fire: "release", impact: "hit", hurt: "hurt", boss: "boss", victory: "victory", defeat: "defeat", world: "levelup" };\n    for (const event of events) {\n      audio.playEvent(sounds[event]);\n      if (event === "world") audio.playMusic(["ember", "frost", "isles", "boss"][game.worldIndex] as "ember" | "frost" | "isles" | "boss");\n    }\n  }, [game]);\n  useEffect(() => { audio.playMusic(["ember", "frost", "isles", "boss"][game.worldIndex] as "ember" | "frost" | "isles" | "boss"); }, [game]);\n\n  const updateMovement = useCallback(() => {
+  const handleEvents = useCallback((events: V2Sound[]) => {
+    const sounds: Record<V2Sound, EngineEventType> = { fire: "release", impact: "hit", hurt: "hurt", boss: "boss", victory: "victory", defeat: "defeat", world: "levelup" };
+    for (const event of events) {
+      audio.playEvent(sounds[event]);
+      if (event === "world") audio.playMusic(["ember", "frost", "isles", "boss"][game.worldIndex] as "ember" | "frost" | "isles" | "boss");
+    }
+  }, [game]);
+  useEffect(() => { audio.playMusic(["ember", "frost", "isles", "boss"][game.worldIndex] as "ember" | "frost" | "isles" | "boss"); }, [game]);
+
+  const updateMovement = useCallback(() => {
     const left = held.current.has("a") || held.current.has("arrowleft");
     const right = held.current.has("d") || held.current.has("arrowright");
     game.setMove(left === right ? 0 : left ? -1 : 1);
