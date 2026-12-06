@@ -70,6 +70,7 @@ export class V2Game {
   worldIndex = 0;
   wave = 1;
   phase: V2Phase = "playing";
+  paused = false;
   ammo: number;
   reserve: number;
   reloadLeft = 0;
@@ -111,7 +112,7 @@ export class V2Game {
 
   restart() {
     const w = this.weapon.id;
-    this.phase = "playing";
+    this.phase = "playing"; this.paused = false;
     this.player.x = 170; this.player.y = this.ground; this.player.vy = 0; this.player.hp = 100; this.player.facing = 1;
     this.enemies.length = 0; this.bullets.length = 0;
     this.worldIndex = 0; this.wave = 1; this.score = 0; this.elapsed = 0;
@@ -122,7 +123,7 @@ export class V2Game {
 
   update(rawDt: number) {
     const dt = Math.max(0, Math.min(0.05, rawDt));
-    if (this.phase !== "playing" || dt === 0) return;
+    if (this.phase !== "playing" || this.paused || dt === 0) return;
     this.elapsed += dt;
     this.cooldown = Math.max(0, this.cooldown - dt);
     this.player.x = Math.max(90, Math.min(1000, this.player.x + this.move * 260 * dt));
