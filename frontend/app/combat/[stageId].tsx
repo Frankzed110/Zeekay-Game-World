@@ -42,7 +42,7 @@ function CombatRun({ stage, firearmId, heroId, onRetry }: { stage: StageDef; fir
   const { save, update, replace, playerKey, syncNow } = useSave();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [paused, setPaused] = useState(false);
-  const [tutorial, setTutorial] = useState(!save.progress.tutorialDone && stage.kingdom !== "arena");
+  const [tutorial, setTutorial] = useState(!firearmId && !save.progress.tutorialDone && stage.kingdom !== "arena");
   const [outcome, setOutcome] = useState<ApplyOutcome | null>(null);
   const applied = useRef(false);
   const small = useFont(require("@/assets/fonts/Outfit-Bold.ttf"), 16);
