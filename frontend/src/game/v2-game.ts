@@ -120,7 +120,11 @@ export class V2Game {
 
   drainEvents() { return this.events.splice(0); }
 
-  setPaused(value: boolean) { this.paused = value; }\n\n  setFire(held: boolean) { this.fireHeld = held; }\n\n  setMove(direction: number) {
+  setPaused(value: boolean) { this.paused = value; }
+
+  setFire(held: boolean) { this.fireHeld = held; }
+
+  setMove(direction: number) {
     this.move = Math.max(-1, Math.min(1, direction));
     if (this.move) this.player.facing = this.move > 0 ? 1 : -1;
   }
