@@ -137,7 +137,7 @@ export default function ReforgedScreen() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "#0C101899" },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "#0C101899" },
   page: { width: "100%", maxWidth: 1040, alignSelf: "center", paddingHorizontal: 22, paddingTop: 18, gap: 28 },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
   kicker: { color: C.gold, fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1.4 },
