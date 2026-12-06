@@ -1,5 +1,5 @@
 export type V2WeaponId = "sunshot" | "longshot" | "thunderclap";
-export type V2ModeId = "campaign" | "boss-rush" | "endless";\nexport type V2HeroId = "kaia" | "rune" | "orin";
+export type V2ModeId = "campaign" | "boss-rush" | "endless";\nexport type V2Sound = "fire" | "impact" | "hurt" | "boss" | "victory" | "defeat" | "world";\nexport type V2HeroId = "kaia" | "rune" | "orin";
 
 export interface V2Weapon {
   id: V2WeaponId;
@@ -69,7 +69,7 @@ export class V2Game {
   readonly player: V2Player;
   readonly enemies: V2Enemy[] = [];
   readonly bullets: V2Bullet[] = [];
-  readonly particles: V2Particle[] = [];
+  readonly particles: V2Particle[] = [];\n  readonly events: V2Sound[] = [];
   readonly weapon: V2Weapon;\n  readonly hero: V2Hero;
   worldIndex = 0;
   wave = 1;
@@ -99,7 +99,7 @@ export class V2Game {
     this.spawnWave();
   }
 
-  setMove(direction: number) {
+  drainEvents() { return this.events.splice(0); }\n\n  setMove(direction: number) {
     this.move = Math.max(-1, Math.min(1, direction));
     if (this.move) this.player.facing = this.move > 0 ? 1 : -1;
   }
@@ -122,7 +122,7 @@ export class V2Game {
     const w = this.weapon.id;
     this.phase = "playing"; this.paused = false;
     this.player.x = 170; this.player.y = this.ground; this.player.vy = 0; this.player.hp = this.player.maxHp; this.player.facing = 1;
-    this.enemies.length = 0; this.bullets.length = 0; this.particles.length = 0;
+    this.enemies.length = 0; this.bullets.length = 0; this.particles.length = 0; this.events.length = 0;
     this.worldIndex = 0; this.wave = this.mode === "boss-rush" ? 4 : 1; this.score = 0; this.elapsed = 0; this.randomState = 0x51A7;
     this.ammo = V2_WEAPONS[w].magazine; this.reserve = V2_WEAPONS[w].reserve;
     this.reloadLeft = 0; this.reloading = false; this.spawnClock = 0;
@@ -160,7 +160,7 @@ export class V2Game {
       for (let j = this.enemies.length - 1; j >= 0; j--) {
         const e = this.enemies[j];
         if (Math.abs(b.x - e.x) < (e.boss ? 58 : 32) && b.y > e.y - (e.boss ? 195 : 125) && b.y < e.y) {
-          e.hp -= b.damage; e.hit = 0.12; hit = true;
+          e.hp -= b.damage; e.hit = 0.12; hit = true; this.events.push("impact");
           for (let n = 0; n < 5; n++) this.particles.push({ x: b.x, y: b.y, vx: (this.random() - 0.5) * 240, vy: -60 - this.random() * 180, life: 0.18 + this.random() * 0.22, color: n % 2 ? "#FFE0A2" : "#FF8B55" });
           if (e.hp <= 0) { this.score += e.boss ? 500 : 100; this.enemies.splice(j, 1); }
           break;
@@ -176,12 +176,12 @@ export class V2Game {
       } else {
         e.attack -= dt;
         if (e.attack <= 0 && Math.abs(this.player.y - e.y) < 95) {
-          this.player.hp = Math.max(0, this.player.hp - (e.boss ? 14 : 8)); this.shake = 0.14;
+          this.player.hp = Math.max(0, this.player.hp - (e.boss ? 14 : 8)); this.shake = 0.14; this.events.push("hurt");
           e.attack = e.boss ? 1.45 : 1.2;
         }
       }
     }
-    if (this.player.hp <= 0) this.phase = "defeat";
+    if (this.player.hp <= 0 && this.phase !== "defeat") { this.phase = "defeat"; this.events.push("defeat"); }
     if (this.enemies.length === 0) {
       this.spawnClock += dt;
       if (this.spawnClock > 0.85) this.advanceWave();
@@ -219,9 +219,9 @@ export class V2Game {
     this.spawnClock = 0;
     if (this.wave < 4) { this.wave += 1; this.spawnWave(); return; }
     if (this.worldIndex < V2_WORLDS.length - 1) {
-      this.worldIndex += 1; this.wave = 1; this.player.hp = Math.min(100, this.player.hp + 22);
+      this.worldIndex += 1; this.wave = 1; this.player.hp = Math.min(this.player.maxHp, this.player.hp + 22); this.events.push("world");
       this.ammo = this.weapon.magazine; this.reserve = Math.min(this.weapon.reserve, this.reserve + this.weapon.magazine);
       this.spawnWave();
-    } else this.phase = "victory";
+    } else { this.phase = "victory"; this.events.push("victory"); }
   }
 }
