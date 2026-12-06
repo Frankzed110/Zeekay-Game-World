@@ -55,6 +55,25 @@ export default function ReforgedScreen() {
         </View>
 
         <View style={s.sectionHead}>
+          <Text style={s.sectionTitle}>YOUR CREW</Text>
+          <Text style={s.sectionHint}>Choose a hero with a different pace and strength.</Text>
+        </View>
+        <View style={s.modeRow}>
+          {Object.values(V2_HEROES).map((hero) => (
+            <Pressable
+              accessibilityRole="button"
+              key={hero.id}
+              onPress={() => router.push({ pathname: "/v2/game", params: { weapon: "longshot", mode: "campaign", hero: hero.id } })}
+              style={[s.mode, { borderColor: hero.coat, borderWidth: 1 }]}
+            >
+              <Text style={[s.modeIcon, { color: hero.coat }]}>✦</Text>
+              <Text style={s.modeName}>{hero.name}</Text>
+              <Text style={s.modeDesc}>{hero.epithet}  ·  {hero.hp} HP</Text>
+              <Text style={s.modeAction}>PLAY AS {hero.name}  →</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={s.sectionHead}>
           <Text style={s.sectionTitle}>CHOOSE YOUR FIGHT</Text>
           <Text style={s.sectionHint}>Designed for short runs or long campaigns.</Text>
         </View>
