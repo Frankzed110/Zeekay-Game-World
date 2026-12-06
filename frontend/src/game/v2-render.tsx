@@ -1,13 +1,13 @@
 "use no memo";
 import { Canvas, Picture, Skia, createPicture } from "@shopify/react-native-skia";
-import type { SkCanvas, SkPicture } from "@shopify/react-native-skia";
+import type { SkCanvas, SkColor, SkPicture } from "@shopify/react-native-skia";
 import React, { useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { V2Game } from "./v2-game";
 
 const W = 1280;
 const H = 720;
-const cache = new Map<string, ReturnType<typeof Skia.Color>>();
+const cache = new Map<string, SkColor>();
 function paint(color: string, alpha = 1) {
   const p = Skia.Paint();
   p.setAntiAlias(true);
@@ -76,13 +76,44 @@ function drawBackground(canvas: SkCanvas, worldIndex: number) {
       canvas.drawRect(Skia.XYWHRect(x + 37, 490 - h + row * 30, 8, 12), paint(world, 0.24));
     }
   }
+  // Each realm gets its own landmark silhouette.
+  if (worldIndex === 0) {
+    canvas.drawPath(poly([720, 466, 870, 205, 1010, 466], "#351F2C").path, paint("#351F2C"));
+    canvas.drawPath(poly([824, 272, 870, 225, 915, 272], "#FF895C", 0.8).path, paint("#FF895C", 0.8));
+    for (const x of [350, 670, 1090]) {
+      canvas.drawCircle(x, 492, 25, paint("#FF7048", 0.11));
+      canvas.drawRect(Skia.XYWHRect(x - 4, 470, 8, 52), paint("#FF9C56", 0.5));
+    }
+  } else if (worldIndex === 1) {
+    for (const x of [230, 490, 760, 1080]) {
+      canvas.drawPath(poly([x - 34, 473, x, 300 - (x % 3) * 16, x + 38, 473], "#77B9CD", 0.64).path, paint("#77B9CD", 0.64));
+      line(canvas, x, 317 - (x % 3) * 16, x, 451, "#DDFBFF", 3, 0.72);
+    }
+    canvas.drawRect(Skia.XYWHRect(0, 475, W, 5), paint("#C9F4FF", 0.22));
+  } else if (worldIndex === 2) {
+    canvas.drawRect(Skia.XYWHRect(0, 444, W, 68), paint("#2BB3A3", 0.12));
+    for (let x = 210; x < 1190; x += 245) {
+      canvas.drawRect(Skia.XYWHRect(x, 360, 24, 155), paint("#31756F"));
+      canvas.drawRect(Skia.XYWHRect(x + 64, 360, 24, 155), paint("#31756F"));
+      canvas.drawRect(Skia.XYWHRect(x - 12, 349, 112, 12), paint("#66C5B0", 0.62));
+      canvas.drawPath(poly([x + 10, 360, x + 44, 315, x + 79, 360], "#2B615F").path, paint("#2B615F"));
+    }
+    for (let x = 40; x < W; x += 160) canvas.drawRect(Skia.XYWHRect(x, 457 + (x % 3) * 11, 48, 2), paint("#75E2CC", 0.52));
+  } else {
+    canvas.drawRect(Skia.XYWHRect(780, 218, 250, 260), paint("#2C2337"));
+    for (let i = 0; i < 4; i++) canvas.drawOval(Skia.XYWHRect(846 + i * 16, 256 + i * 16, 118 - i * 32, 202 - i * 32), paint("#EBC16F", 0.1 + i * 0.09));
+    canvas.drawRect(Skia.XYWHRect(884, 330, 42, 146), paint("#F7CA77", 0.16));
+    canvas.drawCircle(905, 330, 6, paint("#FFF0B9"));
+  }
+
   // Distant bridge spans the scene and anchors the combat plane.
   canvas.drawRect(Skia.XYWHRect(0, 518, W, 9), paint("#D5B27D", 0.6));
   canvas.drawRect(Skia.XYWHRect(0, 529, W, 36), paint("#293241"));
   for (let x = 18; x < W; x += 112) {
     canvas.drawRect(Skia.XYWHRect(x, 529, 5, 37), paint(world, 0.3));
   }
-  canvas.drawRect(Skia.XYWHRect(0, 566, W, 154), paint("#111A21"));
+  canvas.drawRect(Skia.XYWHRect(0, 566, W, 154), paint(land));
+  canvas.drawRect(Skia.XYWHRect(0, 573, W, 147), paint("#111A21", 0.62));
   canvas.drawRect(Skia.XYWHRect(0, 566, W, 7), paint(world, 0.85));
   canvas.drawRect(Skia.XYWHRect(0, 573, W, 2), paint("#FFE4A3", 0.6));
   for (let i = 0; i < 28; i++) {
@@ -114,15 +145,16 @@ function drawScene(canvas: SkCanvas, game: V2Game, time: number) {
   }
 
   for (const e of game.enemies) drawEnemy(canvas, e.x, e.y, e.hp, e.maxHp, e.boss, e.hit > 0, world, time);
-  drawHero(canvas, game.player.x, game.player.y, game.player.facing, game.hero.coat, game.hero.skin, game.hero.hair, world, game.aim);
+  drawHero(canvas, game.player.x, game.player.y, game.player.facing, game.hero.coat, game.hero.skin, game.hero.hair, world, game.aim, game.elapsed, game.move !== 0);
   if (game.muzzleFlash > 0) { const mx = game.player.x + game.player.facing * 92; const my = game.player.y - 67 - Math.sin(game.aim) * 44; canvas.drawCircle(mx, my, 23 * (game.muzzleFlash / 0.08), paint(world, 0.4)); canvas.drawCircle(mx, my, 8, paint("#FFF0B9")); }
 }
-function drawHero(canvas: SkCanvas, x: number, y: number, facing: number, coat: string, skin: string, hair: string, accent: string, aim: number) {
+function drawHero(canvas: SkCanvas, x: number, y: number, facing: number, coat: string, skin: string, hair: string, accent: string, aim: number, time: number, moving: boolean) {
   canvas.drawOval(Skia.XYWHRect(x - 45, y - 7, 90, 16), paint("#05090D", 0.65));
   const flip = facing;
+  const stride = moving ? Math.sin(time * 14) * 4 : 0;
   canvas.drawPath(poly([x - 25 * flip, y - 80, x - 48 * flip, y - 18, x - 21 * flip, y - 33, x + 14 * flip, y - 16, x + 20 * flip, y - 72], "#6D3141").path, paint("#6D3141"));
-  rrect(canvas, x - 20, y - 37, 14, 35, 4, "#283440");
-  rrect(canvas, x + 5, y - 37, 14, 35, 4, "#283440");
+  rrect(canvas, x - 20, y - 37 + stride, 14, 35, 4, "#283440");
+  rrect(canvas, x + 5, y - 37 - stride, 14, 35, 4, "#283440");
   canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x - 24, y - 83, 49, 52), 5, 5), paint(coat));
   canvas.drawCircle(x, y - 105, 20, paint(skin));
   canvas.drawPath(poly([x - 21, y - 111, x - 11, y - 132, x + 16, y - 126, x + 23, y - 106, x + 2, y - 114], "#312936").path, paint(hair));
@@ -136,10 +168,12 @@ function drawHero(canvas: SkCanvas, x: number, y: number, facing: number, coat: 
 
 function drawEnemy(canvas: SkCanvas, x: number, y: number, hp: number, maxHp: number, boss: boolean, hit: boolean, accent: string, time: number) {
   const scale = boss ? 1.7 : 1;
+  const bob = boss ? Math.sin(time * 2) * 5 : Math.sin(time * 10 + x) * 2;
+  y += bob;
   const h = boss ? 185 : 119;
   const flash = hit ? "#F5DFA2" : boss ? "#442D44" : "#42505A";
   canvas.drawOval(Skia.XYWHRect(x - 38 * scale, y - 6, 76 * scale, 14), paint("#05090D", 0.68));
-  canvas.drawRect(Skia.XYWHRect(x - 20 * scale, y - 39 * scale, 14 * scale, 39 * scale), paint("#20262D"));
+  canvas.drawRect(Skia.XYWHRect(x - 20 * scale, y - 39 * scale + Math.sin(time * 12 + x) * 3, 14 * scale, 39 * scale), paint("#20262D"));
   canvas.drawRect(Skia.XYWHRect(x + 5 * scale, y - 39 * scale, 14 * scale, 39 * scale), paint("#20262D"));
   canvas.drawRect(Skia.XYWHRect(x - 27 * scale, y - h + 38 * scale, 55 * scale, 54 * scale), paint(flash));
   canvas.drawCircle(x, y - h + 20 * scale, 22 * scale, paint(boss ? "#8A5062" : "#6F7A73"));
