@@ -4,22 +4,22 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { V2Battlefield } from "@/src/game/v2-render";
-import { V2Game, V2_WEAPONS, type V2WeaponId } from "@/src/game/v2-game";
+import { V2Game, V2_WEAPONS, type V2HeroId, type V2ModeId, type V2WeaponId } from "@/src/game/v2-game";
 import { fonts } from "@/src/theme";
 
 const validMode = (value: unknown): value is "campaign" | "boss-rush" | "endless" => value === "campaign" || value === "boss-rush" || value === "endless";
-const validWeapon = (value: unknown): value is V2WeaponId =>
+const validHero = (value: unknown): value is V2HeroId => value === "kaia" || value === "rune" || value === "orin";\nconst validWeapon = (value: unknown): value is V2WeaponId =>
   value === "sunshot" || value === "longshot" || value === "thunderclap";
 
 export default function ReforgedCombatScreen() {
-  const params = useLocalSearchParams<{ weapon?: string; mode?: string }>();
+  const params = useLocalSearchParams<{ weapon?: string; mode?: string; hero?: string }>();
   const weaponId = validWeapon(params.weapon) ? params.weapon : "longshot";
   const [game] = useState(() => new V2Game(weaponId));
   const [hud, setHud] = useState({ hp: 100, ammo: game.ammo, reserve: game.reserve, wave: 1, world: 0, phase: game.phase, reload: false });
   const [paused, setPaused] = useState(false);
   const held = useRef(new Set<string>());
   const insets = useSafeAreaInsets();
-  const weapon = V2_WEAPONS[game.weapon.id];
+  const weapon = V2_WEAPONS[game.weapon.id];\n  const percent = Math.round((hud.hp / game.player.maxHp) * 100);
 
   const refreshHud = useCallback(() => {
     setHud({ hp: game.player.hp, ammo: game.ammo, reserve: game.reserve, wave: game.wave, world: game.worldIndex, phase: game.phase, reload: game.reloadLeft > 0 });
@@ -92,9 +92,9 @@ export default function ReforgedCombatScreen() {
 
       <View pointerEvents="box-none" style={[s.stats, { top: insets.top + 74 }]}>
         <View style={s.healthBox}>
-          <Text style={s.statLabel}>VITALS</Text>
-          <View style={s.healthTrack}><View style={[s.healthFill, { width: `${Math.max(0, hud.hp)}%` }]} /></View>
-          <Text style={s.statValue}>{hud.hp} HP</Text>
+          <Text style={s.statLabel}>{game.hero.name}  ·  {hud.hp}/{game.player.maxHp} HP</Text>
+          <View style={s.healthTrack}><View style={[s.healthFill, { width: `${Math.max(0, percent)}%` }]} /></View>
+          <Text style={s.statValue}>{game.hero.epithet}</Text>
         </View>
         <View style={s.ammoBox}>
           <Text style={s.statLabel}>{weapon.name}  ·  {weapon.role.toUpperCase()}</Text>
