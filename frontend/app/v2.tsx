@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { V2_MODES, V2_WEAPONS, V2_WORLDS } from "@/src/game/v2-content";
+import { V2_HEROES, V2_MODES, V2_WEAPONS, V2_WORLDS } from "@/src/game/v2-content";
 import { fonts } from "@/src/theme";
 
 const C = {
@@ -63,7 +63,7 @@ export default function ReforgedScreen() {
             <Pressable
               accessibilityRole="button"
               key={mode.name}
-              onPress={() => router.push({ pathname: "/v2/game", params: { weapon: mode.weapon, mode: mode.id } })}
+              onPress={() => router.push({ pathname: "/v2/game", params: { weapon: mode.weapon, mode: mode.id, hero: "kaia" } })}
               style={s.mode}
             >
               <Text style={s.modeIcon}>{mode.mark}</Text>
@@ -80,7 +80,7 @@ export default function ReforgedScreen() {
         </View>
         <View style={s.weaponList}>
           {V2_WEAPONS.map((weapon) => (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Play with ${weapon.name}`} key={weapon.name} onPress={() => router.push({ pathname: "/v2/game", params: { weapon: weapon.id } })} style={s.weapon}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Play with ${weapon.name}`} key={weapon.name} onPress={() => router.push({ pathname: "/v2/game", params: { weapon: weapon.id, hero: "kaia" } })} style={s.weapon}>
               <View style={{ flex: 1 }}>
                 <Text style={s.weaponName}>{weapon.name}</Text>
                 <Text style={s.weaponMeta}>{weapon.role}  ·  {weapon.magazine} rounds  ·  {weapon.reload}s reload</Text>
