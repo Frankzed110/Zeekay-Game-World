@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { V2_HEROES, V2_MODES, V2_WORLDS, type ReforgedModeId } from "@/src/game/v2-content";
 import { FIREARMS, type FirearmId, type ReforgedHeroId } from "@/src/game/firearms";
 import { nextStoryStage } from "@/src/state/progression";
+import { Vista } from "@/src/components/vista";
 import { useSave } from "@/src/state/save";
 import { fonts } from "@/src/theme";
 
@@ -29,10 +30,12 @@ export default function ReforgedScreen() {
   const [selectedWeapon, setSelectedWeapon] = useState<FirearmId>("longshot");
   const world = V2_WORLDS.find((item) => item.id === selectedWorld) ?? V2_WORLDS[0];
   const mode = V2_MODES.find((item) => item.id === selectedMode) ?? V2_MODES[0];
-  const stageId = selectedMode === "campaign" ? nextStoryStage(save) : selectedMode === "boss-hunt" ? world.bossStage : mode.stageId;
+  const stageId = selectedMode === "campaign" ? (selectedWorld === "vale" ? nextStoryStage(save) : world.firstStage) : selectedMode === "boss-hunt" ? world.bossStage : mode.stageId;
   const launch = () => router.push({ pathname: "/v2/game", params: { stageId, firearm: selectedWeapon, heroId: selectedHero } });
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
+      <Vista biome="vale" animate={false} style={StyleSheet.absoluteFill} />
+      <View pointerEvents="none" style={s.backdrop} />
       <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + 32 }]}>
         <View style={s.top}>
           <Text style={s.kicker}>ZEEKAY GAME WORLD  ·  REFORGED</Text>
@@ -43,8 +46,8 @@ export default function ReforgedScreen() {
 
         <View style={s.hero}>
           <Text style={s.eyebrow}>THE SUNSHARD WAR BEGINS</Text>
-          <Text style={s.title}>A world{"\n"}worth fighting for.</Text>
-          <Text style={s.copy}>Same Ardenfall. Same physics, saves, heroes, bosses, rescues and arenas. Reforged adds a live firearm arsenal to the world you already built.</Text>
+          <Text style={s.title}>The same world.{"\n"}A new arsenal.</Text>
+          <Text style={s.copy}>Ardenfall’s 12 original missions, physics, heroes, bosses, rescues and arenas now support a live firearm arsenal. Your existing progress continues in these same battles.</Text>
           <Pressable accessibilityRole="button" style={s.primary} onPress={launch}>
             <Text style={s.primaryText}>ENTER {mode.name.toUpperCase()}  →</Text>
           </Pressable>
@@ -52,7 +55,7 @@ export default function ReforgedScreen() {
 
         <View style={s.sectionHead}>
           <Text style={s.sectionTitle}>THE FRONTIER</Text>
-          <Text style={s.sectionHint}>Select a realm. Original levels, hazards and boss fights are playable here.</Text>
+          <Text style={s.sectionHint}>Choose a realm to enter its opening mission, or take on its boss hunt.</Text>
         </View>
         <View style={s.grid}>
           {V2_WORLDS.map((world) => (
@@ -134,6 +137,7 @@ export default function ReforgedScreen() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "#0C101899" },
   page: { width: "100%", maxWidth: 1040, alignSelf: "center", paddingHorizontal: 22, paddingTop: 18, gap: 28 },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
   kicker: { color: C.gold, fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1.4 },
