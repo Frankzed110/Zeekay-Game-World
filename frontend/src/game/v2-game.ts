@@ -1,5 +1,5 @@
 export type V2WeaponId = "sunshot" | "longshot" | "thunderclap";
-export type V2ModeId = "campaign" | "boss-rush" | "endless";
+export type V2ModeId = "campaign" | "boss-rush" | "endless";\nexport type V2HeroId = "kaia" | "rune" | "orin";
 
 export interface V2Weapon {
   id: V2WeaponId;
@@ -15,7 +15,7 @@ export interface V2Weapon {
   pellets: number;
 }
 
-export const V2_WEAPONS: Record<V2WeaponId, V2Weapon> = {
+export interface V2Hero { id: V2HeroId; name: string; epithet: string; hp: number; moveSpeed: number; damage: number; coat: string; skin: string; hair: string; }\n\nexport const V2_HEROES: Record<V2HeroId, V2Hero> = {\n  kaia: { id: "kaia", name: "KAIA", epithet: "Sunshard Ranger · balanced", hp: 100, moveSpeed: 260, damage: 1, coat: "#D08A61", skin: "#DDB08D", hair: "#312936" },\n  rune: { id: "rune", name: "RUNE", epithet: "Frostbound Duelist · quick draw", hp: 86, moveSpeed: 315, damage: 1.12, coat: "#5BA8B3", skin: "#C9D7D8", hair: "#6A8C9E" },\n  orin: { id: "orin", name: "ORIN", epithet: "Citadel Vanguard · built to endure", hp: 128, moveSpeed: 220, damage: 0.94, coat: "#AE7B45", skin: "#BC8D69", hair: "#322B29" },\n};\n\nexport const V2_WEAPONS: Record<V2WeaponId, V2Weapon> = {
   sunshot: { id: "sunshot", name: "SUNSHOT", role: "Heavy revolver", damage: 46, magazine: 6, reserve: 48, reload: 1.35, fireDelay: 0.34, spread: 0.025, projectileSpeed: 940, pellets: 1 },
   longshot: { id: "longshot", name: "LONGSHOT", role: "Sunshard repeater", damage: 20, magazine: 24, reserve: 144, reload: 1.65, fireDelay: 0.105, spread: 0.07, projectileSpeed: 1160, pellets: 1 },
   thunderclap: { id: "thunderclap", name: "THUNDERCLAP", role: "Breach scattergun", damage: 14, magazine: 8, reserve: 64, reload: 1.9, fireDelay: 0.62, spread: 0.24, projectileSpeed: 820, pellets: 7 },
@@ -66,11 +66,11 @@ export class V2Game {
   readonly worldW = 1280;
   readonly worldH = 720;
   readonly ground = 565;
-  readonly player: V2Player = { x: 170, y: 565, vy: 0, hp: 100, facing: 1 };
+  readonly player: V2Player;
   readonly enemies: V2Enemy[] = [];
   readonly bullets: V2Bullet[] = [];
   readonly particles: V2Particle[] = [];
-  readonly weapon: V2Weapon;
+  readonly weapon: V2Weapon;\n  readonly hero: V2Hero;
   worldIndex = 0;
   wave = 1;
   phase: V2Phase = "playing";
@@ -121,7 +121,7 @@ export class V2Game {
   restart() {
     const w = this.weapon.id;
     this.phase = "playing"; this.paused = false;
-    this.player.x = 170; this.player.y = this.ground; this.player.vy = 0; this.player.hp = 100; this.player.facing = 1;
+    this.player.x = 170; this.player.y = this.ground; this.player.vy = 0; this.player.hp = this.player.maxHp; this.player.facing = 1;
     this.enemies.length = 0; this.bullets.length = 0; this.particles.length = 0;
     this.worldIndex = 0; this.wave = this.mode === "boss-rush" ? 4 : 1; this.score = 0; this.elapsed = 0; this.randomState = 0x51A7;
     this.ammo = V2_WEAPONS[w].magazine; this.reserve = V2_WEAPONS[w].reserve;
@@ -136,7 +136,7 @@ export class V2Game {
     this.cooldown = Math.max(0, this.cooldown - dt);
     this.muzzleFlash = Math.max(0, this.muzzleFlash - dt);
     this.shake = Math.max(0, this.shake - dt);
-    this.player.x = Math.max(90, Math.min(1000, this.player.x + this.move * 260 * dt));
+    this.player.x = Math.max(90, Math.min(1000, this.player.x + this.move * this.player.speed * dt));
     this.player.vy += 1550 * dt;
     this.player.y = Math.min(this.ground, this.player.y + this.player.vy * dt);
     if (this.player.y >= this.ground) this.player.vy = 0;
@@ -198,7 +198,7 @@ export class V2Game {
       const offset = (i - (this.weapon.pellets - 1) / 2) * this.weapon.spread;
       const a = this.aim + offset;
       const vx = Math.cos(a) * this.weapon.projectileSpeed * this.player.facing;
-      this.bullets.push({ id: this.nextId++, x: this.player.x + this.player.facing * 36, y: this.player.y - 84, vx, vy: Math.sin(a) * this.weapon.projectileSpeed, damage: this.weapon.damage, life: 1.5 });
+      this.bullets.push({ id: this.nextId++, x: this.player.x + this.player.facing * 36, y: this.player.y - 84, vx, vy: Math.sin(a) * this.weapon.projectileSpeed, damage: this.weapon.damage * this.player.damageMultiplier, life: 1.5 });
     }
   }
 
