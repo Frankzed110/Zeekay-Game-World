@@ -45,6 +45,9 @@ export interface V2Player {
   y: number;
   vy: number;
   hp: number;
+  maxHp: number;
+  speed: number;
+  damageMultiplier: number;
   facing: 1 | -1;
 }
 
@@ -104,10 +107,14 @@ export class V2Game {
   private randomState = 0x51A7;
   private reloading = false;
 
-  constructor(weaponId: V2WeaponId = "longshot") {
+  constructor(weaponId: V2WeaponId = "longshot", mode: V2ModeId = "campaign", heroId: V2HeroId = "kaia") {
     this.weapon = V2_WEAPONS[weaponId];
+    this.hero = V2_HEROES[heroId];
+    this.mode = mode;
+    this.player = { x: 170, y: this.ground, vy: 0, hp: this.hero.hp, maxHp: this.hero.hp, speed: this.hero.moveSpeed, damageMultiplier: this.hero.damage, facing: 1 };
     this.ammo = this.weapon.magazine;
     this.reserve = this.weapon.reserve;
+    if (mode === "boss-rush") this.wave = 4;
     this.spawnWave();
   }
 
@@ -217,8 +224,9 @@ export class V2Game {
   }
 
   private spawnWave() {
-    const boss = this.wave === 4;
-    const count = boss ? 1 : 2 + this.wave;
+    const boss = this.mode === "boss-rush" || (this.mode === "endless" ? this.wave % 4 === 0 : this.wave === 4);
+    const count = boss ? 1 : 2 + Math.min(this.wave, 6);
+    if (boss) this.events.push("boss");
     for (let i = 0; i < count; i++) {
       const isBoss = boss;
       const hp = isBoss ? 650 + this.worldIndex * 120 : 70 + this.wave * 16 + this.worldIndex * 14;
@@ -231,6 +239,21 @@ export class V2Game {
 
   private advanceWave() {
     this.spawnClock = 0;
+    if (this.mode === "boss-rush") {
+      if (this.worldIndex < V2_WORLDS.length - 1) {
+        this.worldIndex += 1; this.player.hp = Math.min(this.player.maxHp, this.player.hp + 28); this.events.push("world");
+        this.ammo = this.weapon.magazine; this.reserve = Math.min(this.weapon.reserve, this.reserve + this.weapon.magazine);
+        this.spawnWave();
+      } else { this.phase = "victory"; this.events.push("victory"); }
+      return;
+    }
+    if (this.mode === "endless") {
+      if (this.wave % 4 === 0) { this.worldIndex = (this.worldIndex + 1) % V2_WORLDS.length; this.events.push("world"); }
+      this.wave += 1; this.player.hp = Math.min(this.player.maxHp, this.player.hp + 8);
+      this.ammo = Math.min(this.weapon.magazine, this.ammo + 2);
+      this.spawnWave();
+      return;
+    }
     if (this.wave < 4) { this.wave += 1; this.spawnWave(); return; }
     if (this.worldIndex < V2_WORLDS.length - 1) {
       this.worldIndex += 1; this.wave = 1; this.player.hp = Math.min(this.player.maxHp, this.player.hp + 22); this.events.push("world");
