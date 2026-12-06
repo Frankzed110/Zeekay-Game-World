@@ -1,5 +1,5 @@
 "use no memo";
-import { Canvas, Picture, Skia, createPicture } from "@shopify/react-native-skia";
+import { Canvas, Picture, Skia, createPicture, PaintStyle, StrokeCap } from "@shopify/react-native-skia";
 import type { SkCanvas, SkColor, SkPicture } from "@shopify/react-native-skia";
 import React, { useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
@@ -18,17 +18,17 @@ function paint(color: string, alpha = 1) {
   return p;
 }
 function poly(points: number[], color: string, alpha = 1) {
-  const path = Skia.Path.Make();
+  const path = Skia.PathBuilder.Make();
   path.moveTo(points[0], points[1]);
   for (let i = 2; i < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
   path.close();
-  return { path, paint: paint(color, alpha) };
+  return { path: path.build(), paint: paint(color, alpha) };
 }
 function rrect(canvas: SkCanvas, x: number, y: number, w: number, h: number, radius: number, color: string) {
   canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, w, h), radius, radius), paint(color));
 }
 function line(canvas: SkCanvas, x1: number, y1: number, x2: number, y2: number, color: string, width: number, alpha = 1) {
-  const path = Skia.Path.Make(); path.moveTo(x1, y1); path.lineTo(x2, y2);
+  const builder = Skia.PathBuilder.Make(); builder.moveTo(x1, y1); builder.lineTo(x2, y2);\n  const path = builder.build();
   const p = paint(color, alpha); p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(width); p.setStrokeCap(StrokeCap.Round);
   canvas.drawPath(path, p);
 }
