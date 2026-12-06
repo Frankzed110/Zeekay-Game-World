@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import React from "react";
+import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -33,7 +34,7 @@ export default function ReforgedScreen() {
           <Text style={s.eyebrow}>THE SUNSHARD WAR BEGINS</Text>
           <Text style={s.title}>A world{"\n"}worth fighting for.</Text>
           <Text style={s.copy}>Explore a fractured realm, build your crew, and choose how you fight. Your original campaign is safe in V1.</Text>
-          <Pressable accessibilityRole="button" style={s.primary} onPress={() => router.replace("/(tabs)/story")}>
+          <Pressable accessibilityRole="button" style={s.primary} onPress={() => router.push({ pathname: "/v2/game", params: { weapon: "longshot" } })}>
             <Text style={s.primaryText}>ENTER THE CAMPAIGN  →</Text>
           </Pressable>
         </View>
@@ -62,7 +63,7 @@ export default function ReforgedScreen() {
             <Pressable
               accessibilityRole="button"
               key={mode.name}
-              onPress={() => router.replace(mode.route)}
+              onPress={() => router.push({ pathname: "/v2/game", params: { weapon: mode.weapon } })}
               style={s.mode}
             >
               <Text style={s.modeIcon}>{mode.mark}</Text>
@@ -79,16 +80,16 @@ export default function ReforgedScreen() {
         </View>
         <View style={s.weaponList}>
           {V2_WEAPONS.map((weapon) => (
-            <View key={weapon.name} style={s.weapon}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Play with ${weapon.name}`} key={weapon.name} onPress={() => router.push({ pathname: "/v2/game", params: { weapon: weapon.id } })} style={s.weapon}>
               <View style={{ flex: 1 }}>
                 <Text style={s.weaponName}>{weapon.name}</Text>
-                <Text style={s.weaponMeta}>{weapon.role}  ·  {weapon.ammo} rounds  ·  {weapon.reload}s reload</Text>
+                <Text style={s.weaponMeta}>{weapon.role}  ·  {weapon.magazine} rounds  ·  {weapon.reload}s reload</Text>
               </View>
               <Text style={s.weaponDamage}>{weapon.damage}</Text>
             </View>
           ))}
         </View>
-        <Text style={s.note}>V2 FRONT END PREVIEW · Firearm loadout data is in place; combat ammo, reload, recoil, and hit feedback are the next gameplay integration.</Text>
+        <Text style={s.note}>MOVE: A / D or ← / →  ·  JUMP: Shift  ·  AIM: W / S or ↑ / ↓  ·  FIRE: hold Space  ·  RELOAD: R</Text>
       </ScrollView>
     </View>
   );
