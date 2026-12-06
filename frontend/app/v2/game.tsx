@@ -20,7 +20,7 @@ export default function ReforgedCombatScreen() {
   const modeId: V2ModeId = validMode(params.mode) ? params.mode : "campaign";
   const heroId = validHero(params.hero) ? params.hero : "kaia";
   const [game] = useState(() => new V2Game(weaponId, modeId, heroId));
-  const [hud, setHud] = useState({ hp: 100, ammo: game.ammo, reserve: game.reserve, wave: 1, world: 0, phase: game.phase, reload: false });
+  const [hud, setHud] = useState({ hp: game.player.hp, ammo: game.ammo, reserve: game.reserve, wave: 1, world: 0, phase: game.phase, reload: false });
   const [paused, setPaused] = useState(false);
   const held = useRef(new Set<string>());
   const insets = useSafeAreaInsets();
