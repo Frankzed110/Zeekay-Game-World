@@ -1,5 +1,5 @@
 "use no memo";
-import { Picture, Skia, createPicture } from "@shopify/react-native-skia";
+import { Canvas, Picture, Skia, createPicture } from "@shopify/react-native-skia";
 import type { SkCanvas, SkPicture } from "@shopify/react-native-skia";
 import React, { useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
@@ -103,7 +103,7 @@ function drawHero(canvas: SkCanvas, x: number, y: number, facing: number, accent
   canvas.drawPath(poly([x - 25 * flip, y - 80, x - 48 * flip, y - 18, x - 21 * flip, y - 33, x + 14 * flip, y - 16, x + 20 * flip, y - 72], "#6D3141").path, paint("#6D3141"));
   canvas.drawRect(Skia.XYWHRect(x - 20, y - 37, 14, 35, 4), paint("#283440"));
   canvas.drawRect(Skia.XYWHRect(x + 5, y - 37, 14, 35, 4), paint("#283440"));
-  canvas.drawRect(Skia.XYWHRect(x - 24, y - 83, 49, 52), 5, paint("#D08A61"));
+  canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x - 24, y - 83, 49, 52), 5, 5), paint("#D08A61"));
   canvas.drawCircle(x, y - 105, 20, paint("#DDB08D"));
   canvas.drawPath(poly([x - 21, y - 111, x - 11, y - 132, x + 16, y - 126, x + 23, y - 106, x + 2, y - 114], "#312936").path, paint("#312936"));
   canvas.drawRect(Skia.XYWHRect(x - 11, y - 90, 23, 5), paint("#ECBD68"));
@@ -141,34 +141,35 @@ export function renderV2(game: V2Game, width: number, height: number, time: numb
   }, { width, height });
 }
 
-export function V2Battlefield({ game }: { game: V2Game }) {
+export function V2Battlefield({ game, onFrame }: { game: V2Game; onFrame?: () => void }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [picture, setPicture] = useState<SkPicture | null>(null);
-  const [clock, setClock] = useState(0);
+  const clockRef = React.useRef(0);
+  const frameGateRef = React.useRef(0);
   useEffect(() => {
-    let frame = 0, last = 0, elapsed = 0;
-    let active = true;
+    if (!size.width || !size.height) return;
+    let frame = 0, last = 0, lastHud = 0, active = true;
     const loop = (ts: number) => {
       if (!active) return;
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 1 / 60;
       last = ts;
-      elapsed += dt;
+      clockRef.current += dt;
       game.update(dt);
-      setClock(elapsed);
+      // HUD refresh is intentionally capped at 8 Hz; the Skia picture remains frame-smooth.
+      if (ts - lastHud > 125) { lastHud = ts; onFrame?.(); }
+      frameGateRef.current = clockRef.current;
+      setPicture(renderV2(game, size.width, size.height, clockRef.current));
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => { active = false; cancelAnimationFrame(frame); };
-  }, [game]);
-  useEffect(() => {
-    if (size.width > 0 && size.height > 0) setPicture(renderV2(game, size.width, size.height, clock));
-  }, [game, size, clock]);
+  }, [game, size, onFrame]);
   const onLayout = (e: LayoutChangeEvent) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height });
   return (
     <View style={{ flex: 1 }} onLayout={onLayout} testID="v2-battlefield">
-      {size.width > 0 && size.height > 0 ? (
-        <Picture picture={picture} />
-      ) : null}
+      <Canvas style={{ flex: 1 }}>
+        {picture ? <Picture picture={picture} /> : null}
+      </Canvas>
     </View>
   );
 }
