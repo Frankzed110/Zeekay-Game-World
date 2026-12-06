@@ -1,6 +1,8 @@
 // Core type definitions for the Zeekay Game World simulation.
 // Pure data types — no React, no Skia. Shared by engine, renderer, data and UI.
 
+import type { FirearmId, ReforgedHeroId } from "./firearms";
+
 export type Element = "normal" | "fire" | "ice" | "storm" | "toxin";
 export type Difficulty = "story" | "normal" | "hero" | "legend";
 export type ClassId = "ranger" | "stalker" | "warden";
@@ -136,6 +138,9 @@ export interface EngineConfig {
   player: PlayerLoadout;
   allies: AllyType[];
   tutorial: boolean;
+  /** Reforged-only sidearm selection; omitted keeps the original archery controls. */
+  firearm?: FirearmId | null;
+  heroId?: ReforgedHeroId | null;
   /** Seed for deterministic hazards/spawn jitter (tests). */
   seed?: number;
 }
@@ -209,7 +214,7 @@ export interface Fighter {
   scale: number;
 }
 
-export type ArrowKind = "arrow" | "orb" | "rain";
+export type ArrowKind = "arrow" | "orb" | "rain" | "bullet";
 
 export interface Arrow {
   id: number;
@@ -409,6 +414,7 @@ export interface HudSnapshot {
   drawing: boolean;
   wind: number;
   element: Element;
+  firearm: { id: FirearmId; name: string; ammo: number; reserve: number; magazine: number; reloading: boolean } | null;
   abilities: { id: AbilityId; cd: number; max: number; armed: boolean; active: boolean }[];
   objective: string;
   progress: string;
