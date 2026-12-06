@@ -52,7 +52,8 @@
     "postinstall": "node scripts/copy-canvaskit.js",
     "test:engine": "tsx tests/engine-sim.ts",
     "test:progression": "tsx tests/progression.ts",
-    "test": "tsx tests/progression.ts && tsx tests/engine-sim.ts"
+    "test": "tsx tests/progression.ts && tsx tests/engine-sim.ts && tsx tests/v2-game.ts",
+    "test:v2": "tsx tests/v2-game.ts"
   },
   "private": true
 }

@@ -90,6 +90,7 @@ export default function TitleScreen() {
             <Button style={s.rowBtn} variant="secondary" icon="hammer" label="Armory" testID="title-armory-button" onPress={() => router.replace("/(tabs)/armory")} />
             <Button style={s.rowBtn} variant="secondary" icon="trophy" label="Champions" testID="title-champions-button" onPress={() => router.replace("/(tabs)/champions")} />
           </View>
+          <Button variant="secondary" icon="star" label="Play Reforged · V2" testID="title-v2-button" onPress={() => router.push("/v2")} />
         </View>
       </ScrollView>
 

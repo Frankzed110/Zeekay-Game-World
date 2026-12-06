@@ -7,6 +7,8 @@ name: Deploy web game
 
 on:
   push:
+    branches: ["main", "claude/amazing-babbage-szh9fw", "codex/zeekay-2x-upgrade"]
+  pull_request:
     branches: ["main", "claude/amazing-babbage-szh9fw"]
   workflow_dispatch:
 
@@ -16,7 +18,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -49,6 +51,7 @@ jobs:
           path: frontend/dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:
