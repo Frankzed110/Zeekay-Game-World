@@ -62,7 +62,7 @@ export default function ReforgedScreen() {
             <Pressable
               accessibilityRole="button"
               key={mode.name}
-              onPress={() => router.push({ pathname: "/v2/game", params: { weapon: mode.weapon } })}
+              onPress={() => router.push({ pathname: "/v2/game", params: { weapon: mode.weapon, mode: mode.id } })}
               style={s.mode}
             >
               <Text style={s.modeIcon}>{mode.mark}</Text>
