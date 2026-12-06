@@ -4,6 +4,8 @@
 // engine to the renderer.
 
 import { abilityCooldown, ALLIES, CLASSES, difficultyMult } from "./rpg";
+import { FIREARMS, REFORGED_HEROES } from "./firearms";
+import type { FirearmDef, ReforgedHero } from "./firearms";
 import { ALLY_COLORS, ENEMY_COLORS, TEAM_COLORS } from "./palette";
 import type {
   AbilityId,
@@ -154,6 +156,8 @@ export class Engine {
   readonly worldW: number;
   readonly rng: () => number;
   readonly diffMult: number;
+  readonly firearm: FirearmDef | null;
+  readonly hero: ReforgedHero | null;
 
   fighters: Fighter[] = [];
   arrows: Arrow[] = [];
@@ -183,6 +187,14 @@ export class Engine {
   shake = 0;
   introT = 0;
   introCard: { title: string; subtitle: string } | null = null;
+
+  // Reforged firearm state; null firearms leave the original bow loop untouched.
+  firearmAmmo = 0;
+  firearmReserve = 0;
+  firearmCooldown = 0;
+  firearmReload = 0;
+  firearmHeld = false;
+  firearmFiredThisHold = false;
 
   // Input state
   drawing = false;
@@ -241,6 +253,10 @@ export class Engine {
     this.diffMult = difficultyMult(cfg.difficulty);
     this.windPhase = this.rng() * Math.PI * 2;
     this.element = cfg.player.element;
+    this.firearm = cfg.firearm ? FIREARMS[cfg.firearm] : null;
+    this.hero = cfg.heroId ? REFORGED_HEROES[cfg.heroId] : null;
+    this.firearmAmmo = this.firearm?.magazine ?? 0;
+    this.firearmReserve = this.firearm?.reserve ?? 0;
     this.setup();
   }
 
@@ -308,13 +324,14 @@ export class Engine {
     const s = this.stage;
     const p = this.cfg.player;
     const startX = s.type === "defense" ? 300 : 260;
+    const heroHp = Math.max(50, p.maxHp + (this.hero?.hpDelta ?? 0));
     this.player = this.makeFighter("player", 0, startX, {
-      name: p.name,
-      hp: p.maxHp,
-      maxHp: p.maxHp,
-      speed: 230 * p.moveSpeed,
-      body: TEAM_COLORS.player.body,
-      trim: TEAM_COLORS.player.trim,
+      name: this.hero?.name ?? p.name,
+      hp: heroHp,
+      maxHp: heroHp,
+      speed: 230 * p.moveSpeed * (this.hero?.moveMultiplier ?? 1),
+      body: this.hero?.coat ?? TEAM_COLORS.player.body,
+      trim: this.hero?.trim ?? TEAM_COLORS.player.trim,
     });
     this.fighters.push(this.player);
 
@@ -471,6 +488,11 @@ export class Engine {
 
   beginDraw() {
     if (this.over || !this.player.alive) return;
+    if (this.firearm) {
+      this.firearmHeld = true;
+      this.firearmFiredThisHold = false;
+      return;
+    }
     if (!this.drawing) this.emit("draw");
     this.drawing = true;
     this.player.draw = 0;
@@ -503,6 +525,11 @@ export class Engine {
   }
 
   releaseDraw() {
+    if (this.firearm) {
+      if (this.firearmHeld && !this.firearmFiredThisHold) this.fireFirearm();
+      this.firearmHeld = false;
+      return;
+    }
     if (!this.drawing) return;
     this.drawing = false;
     if (this.over || !this.player.alive) return;
@@ -515,6 +542,41 @@ export class Engine {
   cancelDraw() {
     this.drawing = false;
     this.player.draw = 0;
+    this.firearmHeld = false;
+  }
+
+  reloadFirearm() {
+    if (!this.firearm || this.firearmReload > 0 || this.firearmAmmo >= this.firearm.magazine || this.firearmReserve <= 0) return;
+    this.firearmReload = this.firearm.reload;
+  }
+
+  private fireFirearm() {
+    const weapon = this.firearm;
+    if (!weapon || this.firearmReload > 0 || this.over || !this.player.alive) return;
+    if (this.firearmAmmo <= 0) { this.reloadFirearm(); return; }
+    this.firearmAmmo -= 1;
+    this.firearmCooldown = weapon.fireDelay;
+    this.firearmFiredThisHold = true;
+    const player = this.player;
+    const origin = this.bowOrigin(player);
+    const volley = nid();
+    this.volleys.set(volley, { left: weapon.pellets, hit: false });
+    for (let i = 0; i < weapon.pellets; i++) {
+      const spread = (i - (weapon.pellets - 1) / 2) * weapon.spread;
+      const angle = this.effectiveAim + spread;
+      const id = nid();
+      this.arrows.push({
+        id, ownerId: player.id, team: 0, kind: "bullet", x: origin.x, y: origin.y,
+        vx: Math.cos(angle) * weapon.projectileSpeed * player.facing,
+        vy: -Math.sin(angle) * weapon.projectileSpeed,
+        element: this.element, damage: this.cfg.player.damage * weapon.damageMultiplier * (this.hero?.damageMultiplier ?? 1),
+        pierce: 0, hitIds: [], trail: [], alive: true, stuck: 0, age: 0, fromX: origin.x,
+        isPlayer: true, power: false, scored: false, windMul: weapon.windMul, volley,
+      });
+    }
+    this.shots += weapon.pellets;
+    this.emit("release");
+    this.burst(origin.x + player.facing * 34, origin.y, "spark", weapon.accent, 5, 230, 0, 3);
   }
 
   setMove(dir: -1 | 0 | 1) {
@@ -1012,6 +1074,17 @@ export class Engine {
     const lo = this.cfg.player;
     if (lo.regen > 0) p.hp = Math.min(p.maxHp, p.hp + lo.regen * dt);
     // draw
+    if (this.firearm) {
+      this.firearmCooldown = Math.max(0, this.firearmCooldown - dt);
+      if (this.firearmReload > 0) {
+        this.firearmReload = Math.max(0, this.firearmReload - dt);
+        if (this.firearmReload === 0) {
+          const loaded = Math.min(this.firearm!.magazine - this.firearmAmmo, this.firearmReserve);
+          this.firearmAmmo += loaded;
+          this.firearmReserve -= loaded;
+        }
+      } else if (this.firearmHeld && this.firearmCooldown === 0) this.fireFirearm();
+    }
     if (this.drawing) {
       p.draw = Math.min(1, p.draw + dt / this.drawTime);
       if (p.draw >= 1) this.overdrawT += dt;
@@ -1561,8 +1634,10 @@ export class Engine {
       for (let s = 0; s < steps && a.alive && a.stuck === 0; s++) {
         const x0 = a.x;
         const y0 = a.y;
-        a.vx += this.wind * a.windMul * sdt;
-        a.vy += (a.kind === "orb" ? G * 0.8 : G) * sdt;
+        if (a.kind !== "bullet") {
+          a.vx += this.wind * a.windMul * sdt;
+          a.vy += (a.kind === "orb" ? G * 0.8 : G) * sdt;
+        }
         a.x += a.vx * sdt;
         a.y += a.vy * sdt;
         this.collideArrow(a, x0, y0);
@@ -1572,7 +1647,9 @@ export class Engine {
       if (a.trail.length > 7) a.trail.shift();
       if (a.y >= GROUND_Y && a.stuck === 0) {
         a.y = GROUND_Y;
-        if (a.kind === "orb") {
+        if (a.kind === "bullet") {
+          a.alive = false;
+        } else if (a.kind === "orb") {
           this.burst(a.x, a.y - 4, "drop", "#7EE05A", 10, 160, 400);
           a.alive = false;
         } else {
@@ -2247,6 +2324,7 @@ export class Engine {
       drawing: this.drawing,
       wind: this.wind,
       element: this.element,
+      firearm: this.firearm ? { id: this.firearm.id, name: this.firearm.name, ammo: this.firearmAmmo, reserve: this.firearmReserve, magazine: this.firearm.magazine, reloading: this.firearmReload > 0 } : null,
       abilities: lo.abilities.map((id) => ({
         id,
         cd: this.cds[id],
