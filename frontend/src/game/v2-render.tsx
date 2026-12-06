@@ -143,7 +143,8 @@ export function renderV2(game: V2Game, width: number, height: number, time: numb
     const visibleW = width / scale;
     const cameraX = Math.max(0, Math.min(game.worldW - visibleW, game.player.x - visibleW * 0.36));
     canvas.scale(scale, scale);
-    const shakeX = game.shake > 0 ? Math.sin(time * 88) * game.shake * 20 : 0;\n    canvas.translate(-cameraX + shakeX, 0);
+    const shakeX = game.shake > 0 ? Math.sin(time * 88) * game.shake * 20 : 0;
+    canvas.translate(-cameraX + shakeX, 0);
     drawScene(canvas, game, time);
     canvas.restore();
   }, { width, height });
@@ -161,7 +162,9 @@ export function V2Battlefield({ game, onFrame, onEvents, running = true }: { gam
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 1 / 60;
       last = ts;
       clockRef.current += dt;
-      game.update(dt);\n      const events = game.drainEvents();\n      if (events.length) onEvents?.(events);
+      game.update(dt);
+      const events = game.drainEvents();
+      if (events.length) onEvents?.(events);
       // HUD refresh is intentionally capped at 8 Hz; the Skia picture remains frame-smooth.
       if (ts - lastHud > 125) { lastHud = ts; onFrame?.(); }
       setPicture(renderV2(game, size.width, size.height, clockRef.current));
