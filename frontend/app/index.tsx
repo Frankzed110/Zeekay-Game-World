@@ -75,22 +75,32 @@ export default function TitleScreen() {
         </View>
 
         <View style={s.actions}>
-          <Button
-            large
-            testID="title-continue-button"
-            icon="bow-arrow"
-            label={started ? "Continue Campaign" : "Start Journey"}
-            onPress={() => {
-              router.replace("/(tabs)/story");
-              if (!started) router.push({ pathname: "/mission/[stageId]", params: { stageId: nextStoryStage(save) } });
-            }}
-          />
+          <View style={s.row}>
+            <Button
+              style={s.rowBtn}
+              large
+              testID="title-continue-button"
+              icon="bow-arrow"
+              label={started ? "Continue Campaign" : "Start Journey"}
+              onPress={() => {
+                router.replace("/(tabs)/story");
+                if (!started) router.push({ pathname: "/mission/[stageId]", params: { stageId: nextStoryStage(save) } });
+              }}
+            />
+            <Button
+              style={s.rowBtn}
+              variant="secondary"
+              icon="star"
+              label="Reforged V2"
+              testID="title-v2-button"
+              onPress={() => router.push("/v2")}
+            />
+          </View>
           <View style={s.row}>
             <Button style={s.rowBtn} variant="secondary" icon="target" label="Arena" testID="title-arena-button" onPress={() => router.replace("/(tabs)/arena")} />
             <Button style={s.rowBtn} variant="secondary" icon="hammer" label="Armory" testID="title-armory-button" onPress={() => router.replace("/(tabs)/armory")} />
             <Button style={s.rowBtn} variant="secondary" icon="trophy" label="Champions" testID="title-champions-button" onPress={() => router.replace("/(tabs)/champions")} />
           </View>
-          <Button variant="secondary" icon="star" label="Play Reforged · V2" testID="title-v2-button" onPress={() => router.push("/v2")} />
         </View>
       </ScrollView>
 
