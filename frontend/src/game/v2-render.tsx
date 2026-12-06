@@ -28,7 +28,8 @@ function rrect(canvas: SkCanvas, x: number, y: number, w: number, h: number, rad
   canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, w, h), radius, radius), paint(color));
 }
 function line(canvas: SkCanvas, x1: number, y1: number, x2: number, y2: number, color: string, width: number, alpha = 1) {
-  const builder = Skia.PathBuilder.Make(); builder.moveTo(x1, y1); builder.lineTo(x2, y2);\n  const path = builder.build();
+  const builder = Skia.PathBuilder.Make(); builder.moveTo(x1, y1); builder.lineTo(x2, y2);
+  const path = builder.build();
   const p = paint(color, alpha); p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(width); p.setStrokeCap(StrokeCap.Round);
   canvas.drawPath(path, p);
 }
