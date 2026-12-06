@@ -1,0 +1,209 @@
+export type V2WeaponId = "sunshot" | "longshot" | "thunderclap";
+
+export interface V2Weapon {
+  id: V2WeaponId;
+  name: string;
+  role: string;
+  damage: number;
+  magazine: number;
+  reserve: number;
+  reload: number;
+  fireDelay: number;
+  spread: number;
+  projectileSpeed: number;
+  pellets: number;
+}
+
+export const V2_WEAPONS: Record<V2WeaponId, V2Weapon> = {
+  sunshot: { id: "sunshot", name: "SUNSHOT", role: "Heavy revolver", damage: 46, magazine: 6, reserve: 48, reload: 1.35, fireDelay: 0.34, spread: 0.025, projectileSpeed: 940, pellets: 1 },
+  longshot: { id: "longshot", name: "LONGSHOT", role: "Sunshard repeater", damage: 20, magazine: 24, reserve: 144, reload: 1.65, fireDelay: 0.105, spread: 0.07, projectileSpeed: 1160, pellets: 1 },
+  thunderclap: { id: "thunderclap", name: "THUNDERCLAP", role: "Breach scattergun", damage: 14, magazine: 8, reserve: 64, reload: 1.9, fireDelay: 0.62, spread: 0.24, projectileSpeed: 820, pellets: 7 },
+};
+
+export const V2_WORLDS = [
+  { name: "ASHEN FRONTIER", tagline: "A fortress swallowed by the wildfire.", threat: "ASH RAIDER WARHOST", accent: "#FF895C", sky: "#301E35", land: "#773A3B" },
+  { name: "GLASSFROST", tagline: "The storm keeps every old secret.", threat: "FROSTBOUND HUNTERS", accent: "#7DD8E6", sky: "#142B47", land: "#3A667C" },
+  { name: "DROWNED CROWN", tagline: "A drowned city wakes beneath the tide.", threat: "TIDEBORN SENTINELS", accent: "#55D2B1", sky: "#123B49", land: "#236A68" },
+  { name: "SUNFALL CITADEL", tagline: "The Hollow King waits beyond the breach.", threat: "THE HOLLOW KING", accent: "#EBC16F", sky: "#37213C", land: "#70474F" },
+] as const;
+
+export type V2Phase = "playing" | "victory" | "defeat";
+
+export interface V2Player {
+  x: number;
+  y: number;
+  vy: number;
+  hp: number;
+  facing: 1 | -1;
+}
+
+export interface V2Enemy {
+  id: number;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  speed: number;
+  attack: number;
+  boss: boolean;
+  hit: number;
+}
+
+export interface V2Bullet {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  damage: number;
+  life: number;
+}
+
+export class V2Game {
+  readonly worldW = 1280;
+  readonly worldH = 720;
+  readonly ground = 565;
+  readonly player: V2Player = { x: 170, y: 565, vy: 0, hp: 100, facing: 1 };
+  readonly enemies: V2Enemy[] = [];
+  readonly bullets: V2Bullet[] = [];
+  readonly weapon: V2Weapon;
+  worldIndex = 0;
+  wave = 1;
+  phase: V2Phase = "playing";
+  ammo: number;
+  reserve: number;
+  reloadLeft = 0;
+  aim = -0.12;
+  move = 0;
+  fireHeld = false;
+  cooldown = 0;
+  score = 0;
+  elapsed = 0;
+  private spawnClock = 0;
+  private nextId = 1;
+  private reloading = false;
+
+  constructor(weaponId: V2WeaponId = "longshot") {
+    this.weapon = V2_WEAPONS[weaponId];
+    this.ammo = this.weapon.magazine;
+    this.reserve = this.weapon.reserve;
+    this.spawnWave();
+  }
+
+  setMove(direction: number) {
+    this.move = Math.max(-1, Math.min(1, direction));
+    if (this.move) this.player.facing = this.move > 0 ? 1 : -1;
+  }
+
+  setAim(direction: number) {
+    this.aim = Math.max(-0.95, Math.min(0.35, this.aim + direction * 0.055));
+  }
+
+  jump() {
+    if (this.phase === "playing" && this.player.y >= this.ground) this.player.vy = -610;
+  }
+
+  reload() {
+    if (this.phase !== "playing" || this.reloading || this.ammo >= this.weapon.magazine || this.reserve <= 0) return;
+    this.reloading = true;
+    this.reloadLeft = this.weapon.reload;
+  }
+
+  restart() {
+    const w = this.weapon.id;
+    this.phase = "playing";
+    this.player.x = 170; this.player.y = this.ground; this.player.vy = 0; this.player.hp = 100; this.player.facing = 1;
+    this.enemies.length = 0; this.bullets.length = 0;
+    this.worldIndex = 0; this.wave = 1; this.score = 0; this.elapsed = 0;
+    this.ammo = V2_WEAPONS[w].magazine; this.reserve = V2_WEAPONS[w].reserve;
+    this.reloadLeft = 0; this.reloading = false; this.spawnClock = 0;
+    this.spawnWave();
+  }
+
+  update(rawDt: number) {
+    const dt = Math.max(0, Math.min(0.05, rawDt));
+    if (this.phase !== "playing" || dt === 0) return;
+    this.elapsed += dt;
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    this.player.x = Math.max(90, Math.min(1000, this.player.x + this.move * 260 * dt));
+    this.player.vy += 1550 * dt;
+    this.player.y = Math.min(this.ground, this.player.y + this.player.vy * dt);
+    if (this.player.y >= this.ground) this.player.vy = 0;
+
+    if (this.reloading) {
+      this.reloadLeft = Math.max(0, this.reloadLeft - dt);
+      if (this.reloadLeft === 0) {
+        const count = Math.min(this.weapon.magazine - this.ammo, this.reserve);
+        this.ammo += count; this.reserve -= count; this.reloading = false;
+      }
+    } else if (this.fireHeld && this.cooldown === 0) this.shoot();
+
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      let hit = false;
+      for (let j = this.enemies.length - 1; j >= 0; j--) {
+        const e = this.enemies[j];
+        if (Math.abs(b.x - e.x) < (e.boss ? 58 : 32) && b.y > e.y - (e.boss ? 195 : 125) && b.y < e.y) {
+          e.hp -= b.damage; e.hit = 0.12; hit = true;
+          if (e.hp <= 0) { this.score += e.boss ? 500 : 100; this.enemies.splice(j, 1); }
+          break;
+        }
+      }
+      if (hit || b.life <= 0 || b.x < 0 || b.x > this.worldW || b.y < 0 || b.y > this.worldH) this.bullets.splice(i, 1);
+    }
+    for (const e of this.enemies) {
+      e.hit = Math.max(0, e.hit - dt);
+      const dist = this.player.x - e.x;
+      if (Math.abs(dist) > (e.boss ? 120 : 86)) {
+        e.x += Math.sign(dist) * e.speed * dt;
+      } else {
+        e.attack -= dt;
+        if (e.attack <= 0 && Math.abs(this.player.y - e.y) < 95) {
+          this.player.hp = Math.max(0, this.player.hp - (e.boss ? 14 : 8));
+          e.attack = e.boss ? 1.45 : 1.2;
+        }
+      }
+    }
+    if (this.player.hp <= 0) this.phase = "defeat";
+    if (this.enemies.length === 0) {
+      this.spawnClock += dt;
+      if (this.spawnClock > 0.85) this.advanceWave();
+    }
+  }
+
+  private shoot() {
+    if (this.ammo <= 0) { this.reload(); return; }
+    this.ammo -= 1;
+    this.cooldown = this.weapon.fireDelay;
+    for (let i = 0; i < this.weapon.pellets; i++) {
+      const offset = (i - (this.weapon.pellets - 1) / 2) * this.weapon.spread;
+      const a = this.aim + offset;
+      const vx = Math.cos(a) * this.weapon.projectileSpeed * this.player.facing;
+      this.bullets.push({ id: this.nextId++, x: this.player.x + this.player.facing * 36, y: this.player.y - 84, vx, vy: Math.sin(a) * this.weapon.projectileSpeed, damage: this.weapon.damage, life: 1.5 });
+    }
+  }
+
+  private spawnWave() {
+    const boss = this.wave === 4;
+    const count = boss ? 1 : 2 + this.wave;
+    for (let i = 0; i < count; i++) {
+      const isBoss = boss;
+      const hp = isBoss ? 650 + this.worldIndex * 120 : 70 + this.wave * 16 + this.worldIndex * 14;
+      this.enemies.push({
+        id: this.nextId++, x: 1050 + i * 94, y: this.ground, hp, maxHp: hp,
+        speed: isBoss ? 48 : 64 + this.wave * 5, attack: 0.8 + i * 0.4, boss: isBoss, hit: 0,
+      });
+    }
+  }
+
+  private advanceWave() {
+    this.spawnClock = 0;
+    if (this.wave < 4) { this.wave += 1; this.spawnWave(); return; }
+    if (this.worldIndex < V2_WORLDS.length - 1) {
+      this.worldIndex += 1; this.wave = 1; this.player.hp = Math.min(100, this.player.hp + 22);
+      this.ammo = this.weapon.magazine; this.reserve = Math.min(this.weapon.reserve, this.reserve + this.weapon.magazine);
+      this.spawnWave();
+    } else this.phase = "victory";
+  }
+}
