@@ -11,6 +11,7 @@ import { Icon } from "@/src/components/icon";
 import { Body, Button, Caption, EmptyState, Heading, Label, Sheet, Stars, Title } from "@/src/components/ui";
 import { audio, KINGDOM_MUSIC } from "@/src/game/audio";
 import { Engine } from "@/src/game/engine";
+import { FIREARMS, REFORGED_HEROES, type FirearmId, type ReforgedHeroId } from "@/src/game/firearms";
 import { getMission, kingdomOf, nextStageId, SECRETS, TOURNAMENT_ROUNDS } from "@/src/game/missions";
 import { MATERIALS } from "@/src/game/rpg";
 import type { Element, StageDef } from "@/src/game/types";
@@ -19,8 +20,10 @@ import { useSave } from "@/src/state/save";
 import { space, useTheme } from "@/src/theme";
 
 export default function CombatScreen() {
-  const { stageId } = useLocalSearchParams<{ stageId: string }>();
+  const { stageId, firearm, heroId } = useLocalSearchParams<{ stageId: string; firearm?: string; heroId?: string }>();
   const stage = getMission(String(stageId));
+  const firearmId = firearm && firearm in FIREARMS ? firearm as FirearmId : null;
+  const reforgedHeroId = heroId && heroId in REFORGED_HEROES ? heroId as ReforgedHeroId : null;
   const [runId, setRunId] = useState(0);
   const { colors } = useTheme();
 
@@ -31,10 +34,10 @@ export default function CombatScreen() {
       </View>
     );
   }
-  return <CombatRun key={`${stage.id}:${runId}`} stage={stage} onRetry={() => setRunId((r) => r + 1)} />;
+  return <CombatRun key={`${stage.id}:${runId}:${firearmId ?? "bow"}:${reforgedHeroId ?? "save"}`} stage={stage} firearmId={firearmId} heroId={reforgedHeroId} onRetry={() => setRunId((r) => r + 1)} />;
 }
 
-function CombatRun({ stage, onRetry }: { stage: StageDef; onRetry: () => void }) {
+function CombatRun({ stage, firearmId, heroId, onRetry }: { stage: StageDef; firearmId: FirearmId | null; heroId: ReforgedHeroId | null; onRetry: () => void }) {
   const { colors } = useTheme();
   const { save, update, replace, playerKey, syncNow } = useSave();
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -49,9 +52,9 @@ function CombatRun({ stage, onRetry }: { stage: StageDef; onRetry: () => void })
   const engine = useMemo(() => {
     const player = loadoutFromSave(save);
     const allies = stage.type === "duel" || stage.type === "training" ? [] : stage.type === "coop" ? [...save.equipped.coopAllies] : [save.equipped.ally];
-    return new Engine({ stage, difficulty: save.progress.difficulty, player, allies, tutorial });
+    return new Engine({ stage, difficulty: save.progress.difficulty, player, allies, tutorial, firearm: firearmId, heroId });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [firearmId, heroId]);
 
   const hud = useHud(engine);
   const elements = useMemo(() => unlockedElementsFor(save.profile.level), [save.profile.level]);
@@ -111,7 +114,7 @@ function CombatRun({ stage, onRetry }: { stage: StageDef; onRetry: () => void })
 
   const quit = () => {
     setPaused(false);
-    router.replace({ pathname: "/mission/[stageId]", params: { stageId: stage.id } });
+    router.replace({ pathname: "/mission/[stageId]", params: { stageId: stage.id, ...(firearmId ? { firearm: firearmId } : {}), ...(heroId ? { heroId } : {}) } });
   };
 
 
@@ -167,6 +170,8 @@ function CombatRun({ stage, onRetry }: { stage: StageDef; onRetry: () => void })
           submitting={submit.isPending}
           submitError={submit.isError}
           onRetry={onRetry}
+          firearmId={firearmId}
+          heroId={heroId}
           colors={colors}
         />
       ) : null}
@@ -182,6 +187,8 @@ function Results({
   submitting,
   submitError,
   onRetry,
+  firearmId,
+  heroId,
   colors,
 }: {
   stage: StageDef;
@@ -191,6 +198,8 @@ function Results({
   submitting: boolean;
   submitError: boolean;
   onRetry: () => void;
+  firearmId: FirearmId | null;
+  heroId: ReforgedHeroId | null;
   colors: ReturnType<typeof useTheme>["colors"];
 }) {
   const r = engine.result!;
@@ -205,11 +214,11 @@ function Results({
     if (tour?.practice) {
       router.dismissTo("/(tabs)/arena");
     } else if (tour && !tour.finished && tour.nextRound !== null) {
-      router.replace({ pathname: "/combat/[stageId]", params: { stageId: `arena_tournament-${tour.nextRound + 1}` } });
+      router.replace({ pathname: "/combat/[stageId]", params: { stageId: `arena_tournament-${tour.nextRound + 1}`, ...(firearmId ? { firearm: firearmId } : {}), ...(heroId ? { heroId } : {}) } });
     } else if (rw.unlockedStage) {
-      router.replace({ pathname: "/mission/[stageId]", params: { stageId: rw.unlockedStage } });
+      router.replace({ pathname: "/mission/[stageId]", params: { stageId: rw.unlockedStage, ...(firearmId ? { firearm: firearmId } : {}), ...(heroId ? { heroId } : {}) } });
     } else if (next && stage.kingdom !== "arena" && stage.kingdom !== "training") {
-      router.replace({ pathname: "/mission/[stageId]", params: { stageId: next } });
+      router.replace({ pathname: "/mission/[stageId]", params: { stageId: next, ...(firearmId ? { firearm: firearmId } : {}), ...(heroId ? { heroId } : {}) } });
     } else {
       router.dismissTo(stage.kingdom === "arena" || stage.kingdom === "training" ? "/(tabs)/arena" : "/(tabs)/story");
     }
