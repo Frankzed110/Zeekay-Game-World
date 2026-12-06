@@ -78,7 +78,7 @@ export default function ReforgedCombatScreen() {
 
   return (
     <View style={s.root}>
-      <V2Battlefield game={game} onFrame={refreshHud} />
+      <V2Battlefield game={game} onFrame={refreshHud} running={!paused && hud.phase === "playing"} />
       <View pointerEvents="box-none" style={[s.hud, { top: insets.top + 8 }]}>
         <View style={s.brand}>
           <Text style={s.kicker}>ZEEKAY  ·  REFORGED</Text>
@@ -107,8 +107,8 @@ export default function ReforgedCombatScreen() {
           {control("▶", () => {}, () => { held.current.add("d"); updateMovement(); }, () => { held.current.delete("d"); updateMovement(); })}
         </View>
         <View style={s.centerControls}>
-          {control("− AIM", () => game.setAim(-1))}
-          {control("+ AIM", () => game.setAim(1))}
+          {control("AIM−", () => game.setAim(-1))}
+          {control("AIM+", () => game.setAim(1))}
         </View>
         <View style={s.rightControls}>
           {control("JUMP", () => game.jump())}
@@ -161,9 +161,9 @@ const s = StyleSheet.create({
   leftControls: { flexDirection: "row", gap: 7 },
   centerControls: { flexDirection: "row", gap: 6 },
   rightControls: { flexDirection: "row", gap: 7 },
-  control: { minWidth: 48, height: 48, paddingHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: "#56657A", backgroundColor: "#151D29E8", alignItems: "center", justifyContent: "center" },
+  control: { minWidth: 42, height: 46, paddingHorizontal: 5, borderRadius: 14, borderWidth: 1, borderColor: "#56657A", backgroundColor: "#151D29E8", alignItems: "center", justifyContent: "center" },
   controlDown: { backgroundColor: "#F4B84A", transform: [{ scale: 0.96 }] },
-  controlText: { color: "#F5F1E8", fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 0.2 },
+  controlText: { color: "#F5F1E8", fontFamily: fonts.bodyBold, fontSize: 9, letterSpacing: 0.1 },
   overlay: { ...StyleSheet.absoluteFillObject, zIndex: 5, backgroundColor: "#080B10B8", alignItems: "center", justifyContent: "center", padding: 22 },
   modal: { width: "100%", maxWidth: 420, borderRadius: 22, borderWidth: 1, borderColor: "#65738A", padding: 25, backgroundColor: "#151D29", gap: 11, alignItems: "flex-start" },
   modalKicker: { color: "#F4B84A", fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.3 },
