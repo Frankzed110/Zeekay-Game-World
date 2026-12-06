@@ -405,6 +405,43 @@ function drawFighter(canvas: SkCanvas, f: Fighter, e: Engine) {
     canvas.drawPath(poly([16, -82, 32, -70, 16, -60]), fill(trim, 0.8));
   }
 
+  // Character armor, cloth and luminous faction details. These stay vector-based and
+  // are drawn in the shared Skia picture so they scale cleanly on mobile and desktop.
+  const heroAccent = f.kind === "player" ? (e.hero?.trim ?? trim) : trim;
+  if (f.kind === "player") {
+    // Raised mantle and layered chest plate give each champion a readable silhouette.
+    canvas.drawPath(poly([-15, -79, -25, -67, -20, -54, -12, -58, -8, -76]), fill(heroAccent, 0.95));
+    canvas.drawPath(poly([15, -79, 25, -67, 20, -54, 12, -58, 8, -76]), fill(body));
+    canvas.drawPath(poly([-9, -77, 0, -70, 9, -77, 12, -53, 0, -48, -12, -53]), fill("#202A36", 0.82));
+    canvas.drawPath(poly([-8, -75, 0, -69, 8, -75, 5, -62, 0, -58, -5, -62]), fill(heroAccent, 0.82));
+    canvas.drawLine(-12, -51, 12, -51, stroke(heroAccent, 3));
+    canvas.drawCircle(0, -60, 3.2, glow(heroAccent, 5, 0.8));
+    // Bracers and fitted greaves catch a thin edge highlight.
+    canvas.drawLine(-12, -40, -15, -24, stroke("#26303A", 8));
+    canvas.drawLine(-13, -40, -15, -26, stroke(heroAccent, 2.2, 0.85));
+    canvas.drawLine(10, -38, 12, -25, stroke("#26303A", 8));
+    canvas.drawLine(11, -38, 12, -27, stroke(heroAccent, 2.2, 0.85));
+    canvas.drawPath(poly([-11, -19, -2, -20, -1, -4, -12, -4]), fill("#25313C"));
+    canvas.drawPath(poly([2, -20, 11, -19, 12, -4, 1, -4]), fill("#25313C"));
+    canvas.drawLine(-9, -16, -3, -16, stroke(heroAccent, 1.8));
+    canvas.drawLine(4, -16, 10, -16, stroke(heroAccent, 1.8));
+    // Short split cloak moves with the fighter's facing and leg swing.
+    canvas.drawPath(poly([-12, -69, -22, -62, -20 + swing * 0.12, -30, -8, -42]), fill("#18232D", 0.92));
+    canvas.drawPath(poly([-19, -56, -11, -62, -13, -44]), fill(heroAccent, 0.52));
+  } else {
+    // Enemy and ally armor gets a trim-lit collar, sash and shoulder guards.
+    canvas.drawPath(poly([-14, -77, -23, -70, -18, -58, -10, -61]), fill(heroAccent, 0.9));
+    canvas.drawPath(poly([14, -77, 23, -70, 18, -58, 10, -61]), fill(heroAccent, 0.9));
+    canvas.drawLine(-10, -68, 10, -54, stroke(heroAccent, 3, 0.9));
+    canvas.drawLine(-11, -50, 11, -50, stroke("#F5D69A", 1.8, 0.65));
+    if (f.kind === "boss" || f.kind === "tank") {
+      canvas.drawPath(poly([-18, -78, -30, -68, -23, -55, -12, -62]), fill(FX.metal));
+      canvas.drawPath(poly([18, -78, 30, -68, 23, -55, 12, -62]), fill(FX.metal));
+      canvas.drawCircle(0, -63, 5, glow(heroAccent, 7, 0.75));
+      canvas.drawCircle(0, -63, 2.1, fill("#FFF1C4"));
+    }
+  }
+
   // weapons / gear
   const shoulderY = -72;
   if (f.kind === "player" && e.firearm) {
@@ -412,10 +449,21 @@ function drawFighter(canvas: SkCanvas, f: Fighter, e: Engine) {
     canvas.save();
     canvas.translate(16, shoulderY);
     canvas.rotate((-f.angle * 180) / Math.PI, 0, 0);
-    canvas.drawPath(poly([-3, -4, 13, -4, 17, -2, 30, -2, 30, 3, 17, 3, 12, 7, 6, 7, 6, 3, -3, 3]), fill("#303846"));
-    canvas.drawPath(poly([12, -3, 29, -3, 29, -1, 12, -1]), fill(e.firearm.accent, 0.9));
-    canvas.drawLine(9, 3, 11, 13, stroke("#252936", 3));
-    canvas.drawCircle(30, 0, 2, glow(e.firearm.accent, 4, e.firearmHeld ? 0.75 : 0.3));
+    // Sculpted receiver, barrel, sight rail, grip and luminous chamber.
+    canvas.drawPath(poly([-5, -5, 10, -5, 14, -3, 35, -3, 35, 2, 15, 2, 11, 5, 5, 5, 4, 2, -5, 2]), fill("#202936"));
+    canvas.drawPath(poly([-3, -4, 10, -4, 13, -2, 34, -2, 34, 0, 13, 0, 9, 3, 5, 3, 4, 1, -3, 1]), fill("#586777", 0.9));
+    canvas.drawPath(poly([12, -2, 33, -2, 33, -0.4, 12, -0.4]), fill(e.firearm.accent, 0.98));
+    canvas.drawLine(9, 3, 11, 13, stroke("#202936", 4));
+    canvas.drawLine(9, 3, 10, 10, stroke("#687684", 1.2));
+    canvas.drawRect(rect(19, -7, 6, 3), fill("#202936"));
+    canvas.drawRect(rect(21, -6, 2, 1.2), fill(e.firearm.accent, 0.9));
+    canvas.drawCircle(34, -0.5, 2.6, glow(e.firearm.accent, 5, e.firearmHeld ? 0.95 : 0.4));
+    if (e.firearmHeld) {
+      const flicker = 0.78 + Math.sin(f.anim * 37) * 0.18;
+      canvas.drawCircle(38, -0.5, 9 * flicker, glow(e.firearm.accent, 9, 0.75));
+      canvas.drawPath(poly([34, -5, 49, -1, 39, 0, 48, 4, 34, 3]), fill("#FFF1B6", 0.92));
+      canvas.drawCircle(39, -0.5, 2.7, fill("#FFFFFF", 0.96));
+    }
     canvas.restore();
   } else if (f.kind === "player" || f.kind === "archer" || f.kind === "scout" || f.kind === "marksman" || f.kind === "champion" || f.kind === "boss") {
     const draw = f.kind === "player" ? f.draw : f.draw;
