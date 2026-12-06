@@ -237,7 +237,12 @@ export class V2Game {
     }
   }
 
-  private restock() {\n    this.ammo = this.weapon.magazine;\n    this.reserve = Math.min(this.weapon.reserve, this.reserve + this.weapon.magazine * 2);\n  }\n\n  private advanceWave() {
+  private restock() {
+    this.ammo = this.weapon.magazine;
+    this.reserve = Math.min(this.weapon.reserve, this.reserve + this.weapon.magazine * 2);
+  }
+
+  private advanceWave() {
     this.spawnClock = 0;
     if (this.mode === "boss-rush") {
       if (this.worldIndex < V2_WORLDS.length - 1) {
