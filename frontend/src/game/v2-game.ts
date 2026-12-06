@@ -1,5 +1,7 @@
 export type V2WeaponId = "sunshot" | "longshot" | "thunderclap";
-export type V2ModeId = "campaign" | "boss-rush" | "endless";\nexport type V2Sound = "fire" | "impact" | "hurt" | "boss" | "victory" | "defeat" | "world";\nexport type V2HeroId = "kaia" | "rune" | "orin";
+export type V2ModeId = "campaign" | "boss-rush" | "endless";
+export type V2Sound = "fire" | "impact" | "hurt" | "boss" | "victory" | "defeat" | "world";
+export type V2HeroId = "kaia" | "rune" | "orin";
 
 export interface V2Weapon {
   id: V2WeaponId;
@@ -15,7 +17,15 @@ export interface V2Weapon {
   pellets: number;
 }
 
-export interface V2Hero { id: V2HeroId; name: string; epithet: string; hp: number; moveSpeed: number; damage: number; coat: string; skin: string; hair: string; }\n\nexport const V2_HEROES: Record<V2HeroId, V2Hero> = {\n  kaia: { id: "kaia", name: "KAIA", epithet: "Sunshard Ranger · balanced", hp: 100, moveSpeed: 260, damage: 1, coat: "#D08A61", skin: "#DDB08D", hair: "#312936" },\n  rune: { id: "rune", name: "RUNE", epithet: "Frostbound Duelist · quick draw", hp: 86, moveSpeed: 315, damage: 1.12, coat: "#5BA8B3", skin: "#C9D7D8", hair: "#6A8C9E" },\n  orin: { id: "orin", name: "ORIN", epithet: "Citadel Vanguard · built to endure", hp: 128, moveSpeed: 220, damage: 0.94, coat: "#AE7B45", skin: "#BC8D69", hair: "#322B29" },\n};\n\nexport const V2_WEAPONS: Record<V2WeaponId, V2Weapon> = {
+export interface V2Hero { id: V2HeroId; name: string; epithet: string; hp: number; moveSpeed: number; damage: number; coat: string; skin: string; hair: string; }
+
+export const V2_HEROES: Record<V2HeroId, V2Hero> = {
+  kaia: { id: "kaia", name: "KAIA", epithet: "Sunshard Ranger · balanced", hp: 100, moveSpeed: 260, damage: 1, coat: "#D08A61", skin: "#DDB08D", hair: "#312936" },
+  rune: { id: "rune", name: "RUNE", epithet: "Frostbound Duelist · quick draw", hp: 86, moveSpeed: 315, damage: 1.12, coat: "#5BA8B3", skin: "#C9D7D8", hair: "#6A8C9E" },
+  orin: { id: "orin", name: "ORIN", epithet: "Citadel Vanguard · built to endure", hp: 128, moveSpeed: 220, damage: 0.94, coat: "#AE7B45", skin: "#BC8D69", hair: "#322B29" },
+};
+
+export const V2_WEAPONS: Record<V2WeaponId, V2Weapon> = {
   sunshot: { id: "sunshot", name: "SUNSHOT", role: "Heavy revolver", damage: 46, magazine: 6, reserve: 48, reload: 1.35, fireDelay: 0.34, spread: 0.025, projectileSpeed: 940, pellets: 1 },
   longshot: { id: "longshot", name: "LONGSHOT", role: "Sunshard repeater", damage: 20, magazine: 24, reserve: 144, reload: 1.65, fireDelay: 0.105, spread: 0.07, projectileSpeed: 1160, pellets: 1 },
   thunderclap: { id: "thunderclap", name: "THUNDERCLAP", role: "Breach scattergun", damage: 14, magazine: 8, reserve: 64, reload: 1.9, fireDelay: 0.62, spread: 0.24, projectileSpeed: 820, pellets: 7 },
@@ -69,8 +79,10 @@ export class V2Game {
   readonly player: V2Player;
   readonly enemies: V2Enemy[] = [];
   readonly bullets: V2Bullet[] = [];
-  readonly particles: V2Particle[] = [];\n  readonly events: V2Sound[] = [];
-  readonly weapon: V2Weapon;\n  readonly hero: V2Hero;
+  readonly particles: V2Particle[] = [];
+  readonly events: V2Sound[] = [];
+  readonly weapon: V2Weapon;
+  readonly hero: V2Hero;
   worldIndex = 0;
   wave = 1;
   phase: V2Phase = "playing";
@@ -99,7 +111,9 @@ export class V2Game {
     this.spawnWave();
   }
 
-  drainEvents() { return this.events.splice(0); }\n\n  setMove(direction: number) {
+  drainEvents() { return this.events.splice(0); }
+
+  setMove(direction: number) {
     this.move = Math.max(-1, Math.min(1, direction));
     if (this.move) this.player.facing = this.move > 0 ? 1 : -1;
   }
