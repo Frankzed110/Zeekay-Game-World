@@ -29,7 +29,7 @@ function rrect(canvas: SkCanvas, x: number, y: number, w: number, h: number, rad
 }
 function line(canvas: SkCanvas, x1: number, y1: number, x2: number, y2: number, color: string, width: number, alpha = 1) {
   const path = Skia.Path.Make(); path.moveTo(x1, y1); path.lineTo(x2, y2);
-  const p = paint(color, alpha); p.setStyle(1); p.setStrokeWidth(width); p.setStrokeCap(1);
+  const p = paint(color, alpha); p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(width); p.setStrokeCap(StrokeCap.Round);
   canvas.drawPath(path, p);
 }
 
@@ -135,7 +135,11 @@ function drawEnemy(canvas: SkCanvas, x: number, y: number, boss: boolean, hit: b
 export function renderV2(game: V2Game, width: number, height: number, time: number): SkPicture {
   return createPicture((canvas) => {
     canvas.save();
-    canvas.scale(width / W, height / H);
+    const scale = Math.max(width / W, height / H);
+    const visibleW = width / scale;
+    const cameraX = Math.max(0, Math.min(game.worldW - visibleW, game.player.x - visibleW * 0.36));
+    canvas.scale(scale, scale);
+    canvas.translate(-cameraX, 0);
     drawScene(canvas, game, time);
     canvas.restore();
   }, { width, height });
@@ -145,7 +149,6 @@ export function V2Battlefield({ game, onFrame }: { game: V2Game; onFrame?: () =>
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [picture, setPicture] = useState<SkPicture | null>(null);
   const clockRef = React.useRef(0);
-  const frameGateRef = React.useRef(0);
   useEffect(() => {
     if (!size.width || !size.height) return;
     let frame = 0, last = 0, lastHud = 0, active = true;
@@ -157,7 +160,6 @@ export function V2Battlefield({ game, onFrame }: { game: V2Game; onFrame?: () =>
       game.update(dt);
       // HUD refresh is intentionally capped at 8 Hz; the Skia picture remains frame-smooth.
       if (ts - lastHud > 125) { lastHud = ts; onFrame?.(); }
-      frameGateRef.current = clockRef.current;
       setPicture(renderV2(game, size.width, size.height, clockRef.current));
       frame = requestAnimationFrame(loop);
     };
