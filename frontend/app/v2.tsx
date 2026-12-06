@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import React from "react";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
