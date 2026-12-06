@@ -35,7 +35,7 @@ export default function MissionBriefing() {
   const s = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { stageId } = useLocalSearchParams<{ stageId: string }>();
+  const { stageId, firearm, heroId } = useLocalSearchParams<{ stageId: string; firearm?: string; heroId?: string }>();
   const { save, update } = useSave();
   const stage = getMission(String(stageId));
 
@@ -212,7 +212,7 @@ export default function MissionBriefing() {
           icon={unlocked ? "sword-cross" : "lock"}
           label={unlocked ? "Deploy to Battle" : "Locked"}
           disabled={!unlocked}
-          onPress={() => router.replace({ pathname: "/combat/[stageId]", params: { stageId: stage.id } })}
+          onPress={() => router.replace({ pathname: "/combat/[stageId]", params: { stageId: stage.id, ...(firearm ? { firearm } : {}), ...(heroId ? { heroId } : {}) } })}
         />
       </View>
     </View>
