@@ -1,4 +1,4 @@
-export type V2WeaponId = "sunshot" | "longshot" | "thunderclap";
+export type V2WeaponId = "sunshot" | "longshot" | "thunderclap";\nexport type V2ModeId = "campaign" | "boss-rush" | "endless";
 
 export interface V2Weapon {
   id: V2WeaponId;
@@ -72,7 +72,7 @@ export class V2Game {
   readonly weapon: V2Weapon;
   worldIndex = 0;
   wave = 1;
-  phase: V2Phase = "playing";
+  phase: V2Phase = "playing";\n  readonly mode: V2ModeId;
   paused = false;
   ammo: number;
   reserve: number;
@@ -86,7 +86,7 @@ export class V2Game {
   score = 0;
   elapsed = 0;
   private spawnClock = 0;
-  private nextId = 1;
+  private nextId = 1;\n  private randomState = 0x51A7;
   private reloading = false;
 
   constructor(weaponId: V2WeaponId = "longshot") {
@@ -120,7 +120,7 @@ export class V2Game {
     this.phase = "playing"; this.paused = false;
     this.player.x = 170; this.player.y = this.ground; this.player.vy = 0; this.player.hp = 100; this.player.facing = 1;
     this.enemies.length = 0; this.bullets.length = 0; this.particles.length = 0;
-    this.worldIndex = 0; this.wave = 1; this.score = 0; this.elapsed = 0;
+    this.worldIndex = 0; this.wave = this.mode === "boss-rush" ? 4 : 1; this.score = 0; this.elapsed = 0; this.randomState = 0x51A7;
     this.ammo = V2_WEAPONS[w].magazine; this.reserve = V2_WEAPONS[w].reserve;
     this.reloadLeft = 0; this.reloading = false; this.spawnClock = 0;
     this.spawnWave();
@@ -153,7 +153,7 @@ export class V2Game {
       for (let j = this.enemies.length - 1; j >= 0; j--) {
         const e = this.enemies[j];
         if (Math.abs(b.x - e.x) < (e.boss ? 58 : 32) && b.y > e.y - (e.boss ? 195 : 125) && b.y < e.y) {
-          e.hp -= b.damage; e.hit = 0.12; hit = true;\n          for (let n = 0; n < 5; n++) this.particles.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 240, vy: -60 - Math.random() * 180, life: 0.18 + Math.random() * 0.22, color: n % 2 ? "#FFE0A2" : "#FF8B55" });
+          e.hp -= b.damage; e.hit = 0.12; hit = true;\n          for (let n = 0; n < 5; n++) this.particles.push({ x: b.x, y: b.y, vx: (this.random() - 0.5) * 240, vy: -60 - this.random() * 180, life: 0.18 + this.random() * 0.22, color: n % 2 ? "#FFE0A2" : "#FF8B55" });
           if (e.hp <= 0) { this.score += e.boss ? 500 : 100; this.enemies.splice(j, 1); }
           break;
         }
@@ -180,7 +180,7 @@ export class V2Game {
     }
   }
 
-  private shoot() {
+  private random() { this.randomState = (1664525 * this.randomState + 1013904223) >>> 0; return this.randomState / 4294967296; }\n\n  private shoot() {
     if (this.ammo <= 0) { this.reload(); return; }
     this.ammo -= 1;
     this.cooldown = this.weapon.fireDelay;
